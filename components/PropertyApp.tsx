@@ -1,0 +1,592 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  Building2,
+  FileDown,
+  LoaderCircle,
+  LocateFixed,
+  MapPinned,
+  Plus,
+  Search,
+  Trees,
+} from "lucide-react";
+import {
+  startTransition,
+  useDeferredValue,
+  useEffect,
+  useState,
+} from "react";
+
+import { geocodeMissingProperties } from "@/lib/catastro/geocode";
+import {
+  EMPTY_DATA,
+  loadAppData,
+  mergeOwnerImport,
+  replaceProperties,
+  saveAppData,
+} from "@/lib/store";
+import type {
+  AppData,
+  Owner,
+  ParcelGeometry,
+  ParsedExport,
+  Property,
+  PropertyNature,
+} from "@/lib/types";
+import { ImportDialog } from "./ImportDialog";
+import { OwnerFilter } from "./OwnerFilter";
+import { PropertyPanel } from "./PropertyPanel";
+
+const MapView = dynamic(() => import("./MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="map-loading">
+      <LoaderCircle className="spin" size={24} />
+      Preparando el mapa…
+    </div>
+  ),
+});
+
+const currency = new Intl.NumberFormat("es-ES", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+
+const parcelRequests = new Map<string, Promise<ParcelGeometry>>();
+
+function getParcelGeometry(reference: string): Promise<ParcelGeometry> {
+  const parcelReference = reference.slice(0, 14);
+  const existing = parcelRequests.get(parcelReference);
+  if (existing) return existing;
+
+  const request = fetch(
+    `/api/catastro/parcel?rc=${encodeURIComponent(parcelReference)}`,
+  ).then(async (response) => {
+    const body = (await response.json()) as ParcelGeometry & { error?: string };
+    if (!response.ok) {
+      throw new Error(body.error ?? "No se pudo cargar el contorno.");
+    }
+    return body;
+  }).catch((error: unknown) => {
+    parcelRequests.delete(parcelReference);
+    throw error;
+  });
+  parcelRequests.set(parcelReference, request);
+  return request;
+}
+
+type NatureFilter = "todos" | PropertyNature;
+
+const NATURE_LABELS: Record<NatureFilter, string> = {
+  todos: "todos",
+  urbano: "Urbano",
+  rustico: "Rústico",
+  especial: "Especial",
+};
+
+export function PropertyApp() {
+  const [data, setData] = useState<AppData>(EMPTY_DATA);
+  const [loaded, setLoaded] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [selectedOwnerIds, setSelectedOwnerIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const [nature, setNature] = useState<NatureFilter>("todos");
+  const [usage, setUsage] = useState("todos");
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search.trim().toLocaleLowerCase("es"));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [parcelGeometries, setParcelGeometries] = useState<
+    Record<string, ParcelGeometry>
+  >({});
+  const [parcelFailure, setParcelFailure] = useState<{
+    reference: string;
+    message: string;
+  } | null>(null);
+  const [progress, setProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadAppData()
+      .then((stored) => {
+        if (!active) return;
+        setData(stored);
+        setSelectedOwnerIds(new Set(stored.owners.map((owner) => owner.id)));
+      })
+      .finally(() => active && setLoaded(true));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const ownersById = new Map(data.owners.map((owner) => [owner.id, owner]));
+  const usages = [
+    ...new Set(
+      data.properties.flatMap((property) =>
+        property.uso ? [property.uso] : [],
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "es"));
+  const filteredProperties = data.properties.filter((property) => {
+    const searchable =
+      `${property.direccion} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
+        "es",
+      );
+    return (
+      selectedOwnerIds.has(property.ownerId) &&
+      (nature === "todos" || property.nature === nature) &&
+      (usage === "todos" || property.uso === usage) &&
+      (!deferredSearch || searchable.includes(deferredSearch))
+    );
+  });
+  const selectedProperty =
+    data.properties.find((property) => property.id === selectedId) ?? null;
+  const selectedReference = selectedProperty?.referenciaCatastral.slice(0, 14);
+  const selectedParcel = selectedReference
+    ? parcelGeometries[selectedReference]
+    : undefined;
+  const selectedParcelError =
+    parcelFailure && parcelFailure.reference === selectedReference
+      ? parcelFailure.message
+      : null;
+  const unresolvedCount = data.properties.filter(
+    (property) => property.lat == null || property.lng == null,
+  ).length;
+
+  const parcelReferenceKey = [
+    ...new Set(
+      data.properties.map((property) =>
+        property.referenciaCatastral.slice(0, 14),
+      ),
+    ),
+  ].join("|");
+
+  useEffect(() => {
+    if (!parcelReferenceKey) return;
+    let cancelled = false;
+    const references = parcelReferenceKey.split("|");
+    let nextIndex = 0;
+
+    async function worker() {
+      while (!cancelled && nextIndex < references.length) {
+        const reference = references[nextIndex];
+        nextIndex += 1;
+        try {
+          const geometry = await getParcelGeometry(reference);
+          if (cancelled) return;
+          setParcelGeometries((current) =>
+            current[reference]
+              ? current
+              : { ...current, [reference]: geometry },
+          );
+        } catch {
+          // A missing official contour does not prevent the property from loading.
+        }
+      }
+    }
+
+    void Promise.all([worker(), worker(), worker()]);
+    return () => {
+      cancelled = true;
+    };
+  }, [parcelReferenceKey]);
+
+  useEffect(() => {
+    if (!selectedReference || parcelGeometries[selectedReference]) {
+      return;
+    }
+    let active = true;
+    getParcelGeometry(selectedReference)
+      .then((geometry) => {
+        if (!active) return;
+        setParcelGeometries((current) => ({
+          ...current,
+          [selectedReference]: geometry,
+        }));
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setParcelFailure({
+            reference: selectedReference,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Contorno no disponible.",
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [parcelGeometries, selectedReference]);
+
+  function toggleOwner(ownerId: string) {
+    startTransition(() => {
+      setSelectedOwnerIds((current) => {
+        const next = new Set(current);
+        if (next.has(ownerId)) next.delete(ownerId);
+        else next.add(ownerId);
+        return next;
+      });
+    });
+  }
+
+  async function persist(next: AppData) {
+    setData(next);
+    await saveAppData(next);
+  }
+
+  async function resolveLocations(
+    base: AppData,
+    properties: Property[],
+  ): Promise<AppData> {
+    setProgress({ completed: 0, total: properties.length });
+    setStatus("Consultando coordenadas del Catastro…");
+    const geocoded = await geocodeMissingProperties(properties, {
+      onProgress: ({ completed, total }) =>
+        setProgress({ completed, total }),
+    });
+    const next = replaceProperties(base, geocoded);
+    await persist(next);
+    const failed = geocoded.filter(
+      (property) => property.lat == null || property.lng == null,
+    ).length;
+    setStatus(
+      failed
+        ? `${failed} fincas no pudieron localizarse. Puedes reintentarlo.`
+        : "Todas las fincas están situadas en el mapa.",
+    );
+    setProgress(null);
+    return next;
+  }
+
+  async function handleImport(owner: Owner, parsed: ParsedExport) {
+    const merged = mergeOwnerImport(data, owner, parsed);
+    setSelectedOwnerIds((current) => new Set([...current, owner.id]));
+    await persist(merged);
+    const importedProperties = merged.properties.filter(
+      (property) =>
+        property.ownerId === owner.id &&
+        (property.lat == null || property.lng == null),
+    );
+    if (importedProperties.length > 0) {
+      await resolveLocations(merged, importedProperties);
+    } else {
+      setStatus(
+        `${parsed.properties.length} inmuebles importados para ${owner.name}.`,
+      );
+    }
+  }
+
+  async function exportPdf() {
+    if (filteredProperties.length === 0 || exporting) return;
+    setExporting(true);
+    setStatus("Componiendo el PDF…");
+    try {
+      const { buildPropertyReport } = await import("@/lib/pdf/PropertyReport");
+      const blob = await buildPropertyReport({
+        properties: filteredProperties,
+        owners: data.owners.filter((owner) => selectedOwnerIds.has(owner.id)),
+        parcelGeometries,
+        filters: {
+          owners: data.owners
+            .filter((owner) => selectedOwnerIds.has(owner.id))
+            .map((owner) => owner.name),
+          allOwnersSelected: selectedOwnerIds.size === data.owners.length,
+          nature: NATURE_LABELS[nature],
+          usage,
+          search: search.trim(),
+        },
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.download = `linde-fincas-${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+      setStatus(
+        `PDF con ${filteredProperties.length} fincas listo para guardar.`,
+      );
+    } catch {
+      setStatus("No se pudo generar el PDF. Inténtalo de nuevo.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function retryLocations() {
+    const missing = data.properties.filter(
+      (property) => property.lat == null || property.lng == null,
+    );
+    if (missing.length === 0) return;
+    await resolveLocations(data, missing);
+  }
+
+  if (!loaded) {
+    return (
+      <main className="boot-screen">
+        <div className="brand-mark">L</div>
+        <span>Linde</span>
+        <LoaderCircle className="spin" size={18} />
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      <header className="app-header">
+        <Link className="brand" href="/">
+          <div className="brand-mark">L</div>
+          <div>
+            <strong>Linde</strong>
+            <span>Archivo de propiedades</span>
+          </div>
+        </Link>
+
+        <div className="header-actions">
+          {unresolvedCount > 0 && (
+            <button
+              className="secondary-button"
+              disabled={progress != null}
+              onClick={retryLocations}
+              type="button"
+            >
+              <LocateFixed aria-hidden size={17} />
+              Situar {unresolvedCount}
+            </button>
+          )}
+          {data.properties.length > 0 && (
+            <button
+              className="secondary-button"
+              disabled={exporting || filteredProperties.length === 0}
+              onClick={exportPdf}
+              title={
+                filteredProperties.length === 0
+                  ? "No hay fincas que exportar con estos filtros"
+                  : `Exportar ${filteredProperties.length} fincas en PDF`
+              }
+              type="button"
+            >
+              {exporting ? (
+                <LoaderCircle aria-hidden className="spin" size={17} />
+              ) : (
+                <FileDown aria-hidden size={17} />
+              )}
+              Exportar PDF
+            </button>
+          )}
+          <button
+            className="primary-button"
+            onClick={() => setImportOpen(true)}
+            type="button"
+          >
+            <Plus aria-hidden size={18} />
+            Importar Excel
+          </button>
+        </div>
+      </header>
+
+      <section className="workspace">
+        <aside className="property-list">
+          <div className="list-heading">
+            <div>
+              <span className="section-kicker">Tu archivo</span>
+              <h1>
+                {filteredProperties.length}
+                <small>
+                  {filteredProperties.length === 1 ? " finca" : " fincas"}
+                </small>
+              </h1>
+            </div>
+            <MapPinned aria-hidden size={25} />
+          </div>
+
+          {data.owners.length > 0 && (
+            <div className="filters">
+              <OwnerFilter
+                onToggle={toggleOwner}
+                owners={data.owners}
+                selectedOwnerIds={selectedOwnerIds}
+              />
+
+              <label className="search-field">
+                <Search aria-hidden size={16} />
+                <input
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Dirección o referencia"
+                  value={search}
+                />
+              </label>
+
+              <div className="select-row">
+                <label>
+                  <span>Tipo</span>
+                  <select
+                    onChange={(event) =>
+                      setNature(event.target.value as NatureFilter)
+                    }
+                    value={nature}
+                  >
+                    <option value="todos">Todos</option>
+                    <option value="urbano">Urbano</option>
+                    <option value="rustico">Rústico</option>
+                    <option value="especial">Especial</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Uso</span>
+                  <select
+                    onChange={(event) => setUsage(event.target.value)}
+                    value={usage}
+                  >
+                    <option value="todos">Todos</option>
+                    {usages.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {status && (
+            <button
+              className="status-line"
+              onClick={() => setStatus(null)}
+              type="button"
+            >
+              {progress && <LoaderCircle className="spin" size={14} />}
+              {status}
+            </button>
+          )}
+
+          <div className="list-scroll">
+            {data.properties.length === 0 ? (
+              <div className="empty-state">
+                <span className="empty-state__line" />
+                <Trees aria-hidden size={32} />
+                <h2>Empieza por el Catastro</h2>
+                <p>
+                  Importa el Excel de un propietario. Linde leerá cada finca y
+                  la situará en este mapa.
+                </p>
+                <button
+                  className="text-button"
+                  onClick={() => setImportOpen(true)}
+                  type="button"
+                >
+                  Importar primer archivo
+                  <ArrowUpRight aria-hidden size={16} />
+                </button>
+              </div>
+            ) : filteredProperties.length === 0 ? (
+              <div className="no-results">
+                <p>No hay fincas con estos filtros.</p>
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setSelectedOwnerIds(
+                      new Set(data.owners.map((owner) => owner.id)),
+                    );
+                    setNature("todos");
+                    setUsage("todos");
+                    setSearch("");
+                  }}
+                  type="button"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            ) : (
+              filteredProperties.map((property, index) => {
+                const owner = ownersById.get(property.ownerId);
+                return (
+                  <button
+                    className="property-row"
+                    data-selected={property.id === selectedId}
+                    key={property.id}
+                    onClick={() => setSelectedId(property.id)}
+                    style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+                    type="button"
+                  >
+                    <span
+                      className="property-row__type"
+                      style={{ color: owner?.color }}
+                    >
+                      {property.nature === "rustico" ? (
+                        <Trees aria-hidden size={17} />
+                      ) : (
+                        <Building2 aria-hidden size={17} />
+                      )}
+                    </span>
+                    <span className="property-row__copy">
+                      <strong>{property.uso ?? "Inmueble"}</strong>
+                      <span>{property.direccion}</span>
+                      <small>
+                        <i
+                          aria-hidden
+                          style={{ backgroundColor: owner?.color }}
+                        />
+                        {owner?.name}
+                        {property.lat == null && " · Sin localizar"}
+                      </small>
+                    </span>
+                    <span className="property-row__value">
+                      {property.valorCatastral == null
+                        ? "—"
+                        : currency.format(property.valorCatastral)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        <section className="map-stage" aria-label="Mapa de propiedades">
+          <MapView
+            onSelect={setSelectedId}
+            owners={data.owners}
+            parcelGeometries={parcelGeometries}
+            properties={filteredProperties}
+            selectedId={selectedId}
+          />
+          <div className="map-caption">
+            <span>León, España</span>
+            <span>Datos cartográficos © OpenStreetMap</span>
+          </div>
+          {selectedProperty && (
+            <PropertyPanel
+              onClose={() => setSelectedId(null)}
+              owner={ownersById.get(selectedProperty.ownerId)}
+              parcel={selectedParcel}
+              parcelError={selectedParcelError}
+              parcelLoading={!selectedParcel && !selectedParcelError}
+              property={selectedProperty}
+            />
+          )}
+        </section>
+      </section>
+
+      <ImportDialog
+        onClose={() => setImportOpen(false)}
+        onImport={handleImport}
+        open={importOpen}
+        owners={data.owners}
+        progress={progress}
+      />
+    </main>
+  );
+}

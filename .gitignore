@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next
+/out
+
+# local
+.DS_Store
+*.pem
+
+# logs
+npm-debug.log*
+
+# environment
+.env*
+!.env.example
+
+# Catastro exports contain personal data (NIF, addresses). Never commit them.
+*.xlsx
+*.xls
+/fixtures/
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

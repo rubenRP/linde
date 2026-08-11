@@ -1,0 +1,107 @@
+# Linde
+
+Your Spanish Catastro properties, placed on a map and grouped by owner.
+
+Linde reads the "listado de inmuebles" Excel files issued by the Spanish Cadastre
+(Sede Electrónica del Catastro), locates every cadastral reference on a map, draws the
+official parcel boundary and shows its measurements and assessed values. Each import is
+tagged with an owner, so properties belonging to different family members stay
+distinguishable. The filtered selection can be exported as a typeset PDF report,
+grouped by owner and with per-owner subtotals.
+
+The interface is in Spanish, matching the source data.
+
+- Landing page: `/`
+- Application: `/mapa`
+
+## Privacy
+
+This is the starting point of the design: **personal data never leaves the browser.**
+
+- Spreadsheets are parsed client-side with SheetJS. The file is never uploaded.
+- The PDF report is generated in the browser too, so property listings are never sent
+  anywhere to be typeset.
+- Properties are stored in IndexedDB, on the user's own machine.
+- There is no database, no accounts, no analytics and no cookies.
+- The only thing that reaches the server is the **cadastral reference**, which two API
+  routes forward to the public Cadastre services to resolve coordinates and geometry.
+  References are not logged or linked to any person.
+- The repository contains no real export. Tests generate a synthetic workbook using the
+  placeholder Spanish tax ID `00000000T`.
+
+## Cadastre services used
+
+| Purpose | Service |
+| --- | --- |
+| Parcel coordinates | `OVCCoordenadas / Consulta_CPMRC` |
+| Official parcel boundary | INSPIRE WFS `wfsCP.aspx` (stored query `GetParcel`) |
+| Cadastral map overlay | INSPIRE WMS `spadgcwms.aspx` |
+
+Both API routes validate the cadastral reference against a regular expression before
+building the upstream request, so the deployment cannot be used as a generic proxy, and
+they apply a per-IP request limit.
+
+## Development
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm test             # unit tests (node:test)
+npm run lint
+npm run build
+npm run preview:pdf  # render the PDF report with synthetic data to /tmp
+```
+
+Requires Node.js 22.6 or newer (tests rely on `--experimental-strip-types`).
+
+> `xlsx` is installed from the official SheetJS CDN. The version published on npm
+> (0.18.5) is abandoned and carries two security advisories; 0.20.3 from the CDN fixes
+> both. This means `npm ci` needs network access to `cdn.sheetjs.com`.
+
+To try the app with real data, drop your own spreadsheet into `fixtures/` (that folder
+and any `.xlsx` file are excluded from git) and import it from the UI.
+
+## Deploying to Vercel
+
+1. Push the repository to GitHub.
+2. In Vercel, choose **Add New → Project** and import the repository. The framework is
+   detected automatically; the build commands need no changes.
+3. No environment variables are required. Optionally set `NEXT_PUBLIC_SITE_URL` to the
+   final URL so the Open Graph tags resolve against the right domain.
+4. Deploy.
+
+Security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
+`Permissions-Policy`, `X-Frame-Options`) are defined in [`next.config.ts`](next.config.ts),
+and the nonce-based Content Security Policy lives in [`middleware.ts`](middleware.ts).
+
+## Architecture
+
+```
+app/
+  page.tsx                    landing page
+  mapa/page.tsx               application
+  api/catastro/coords/        coordinate proxy
+  api/catastro/parcel/        parcel geometry proxy
+components/                   map, detail panel, importer, filters
+lib/catastro/                 spreadsheet and GML parsing, coordinate conversion
+lib/pdf/                      the exported PDF report
+lib/store.ts                  IndexedDB persistence
+scripts/preview-report.tsx    renders the PDF report with synthetic data
+tests/                        tests backed by synthetic data
+```
+
+Spreadsheets are parsed into `Property` records, geocoded in batches through
+`Consulta_CPMRC`, then enriched on demand with parcel geometry from the INSPIRE WFS
+service. Coordinates arrive in ETRS89 UTM (EPSG:25830 and neighbouring zones) and are
+reprojected to WGS84 with proj4 before being handed to Leaflet. Parcel area, perimeter
+and individual edge lengths are computed on the projected coordinates, where distances
+are metric, rather than on latitude and longitude.
+
+## Credits
+
+Base map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Cadastral data and cartography © [Dirección General del Catastro](https://www.catastro.hacienda.gob.es/).
+
+## License
+
+[MIT](LICENSE)
