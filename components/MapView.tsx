@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   CircleMarker,
   MapContainer,
@@ -88,6 +89,8 @@ export default function MapView({
   selectedId,
   onSelect,
 }: MapViewProps) {
+  const t = useTranslations("map");
+  const common = useTranslations("common");
   const ownersById = new Map(owners.map((owner) => [owner.id, owner]));
   const propertiesByParcel = new Map<string, Property>();
   for (const property of properties) {
@@ -115,7 +118,7 @@ export default function MapView({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <WMSTileLayer
-        attribution="Cartografía © Dirección General del Catastro"
+        attribution={t("cadastreAttribution")}
         format="image/png"
         layers="CP.CadastralParcel"
         opacity={0.42}
@@ -172,7 +175,7 @@ export default function MapView({
             radius={selected ? 11 : 8}
           >
             <Tooltip direction="top" offset={[0, -8]}>
-              <strong>{property.uso ?? "Inmueble"}</strong>
+              <strong>{property.uso ?? common("property")}</strong>
               <span>{owner?.name}</span>
             </Tooltip>
           </CircleMarker>

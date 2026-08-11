@@ -6,8 +6,11 @@ import {
   View,
   pdf,
 } from "@react-pdf/renderer";
+import { createTranslator } from "next-intl";
 
 import type { Owner, ParcelGeometry, Property } from "@/lib/types";
+import enMessages from "@/messages/en.json";
+import esMessages from "@/messages/es.json";
 
 export type ReportFilters = {
   owners: string[];
@@ -22,6 +25,7 @@ type ReportInput = {
   owners: Owner[];
   parcelGeometries: Record<string, ParcelGeometry>;
   filters: ReportFilters;
+  locale: "es" | "en";
 };
 
 const COLORS = {
@@ -34,29 +38,11 @@ const COLORS = {
   paper: "#F1F4EF",
 };
 
-const currency = new Intl.NumberFormat("es-ES", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-const decimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
-const longDate = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-const NATURE_LABELS: Record<Property["nature"], string> = {
-  urbano: "Urbano",
-  rustico: "Rústico",
-  especial: "Especial",
-};
-
-function area(value: number | null) {
+function area(value: number | null, decimal: Intl.NumberFormat) {
   return value == null ? "—" : `${decimal.format(value)} m²`;
 }
 
-function money(value: number | null) {
+function money(value: number | null, currency: Intl.NumberFormat) {
   return value == null ? "—" : currency.format(value);
 }
 
@@ -258,34 +244,55 @@ function sum(values: (number | null)[]) {
   return values.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
-function filterChips(filters: ReportFilters) {
-  const chips: { label: string; value: string }[] = [];
-
-  chips.push({
-    label: "Propietarios",
-    value: filters.allOwnersSelected
-      ? "Todos"
-      : (filters.owners.join(", ") || "Ninguno"),
-  });
-  if (filters.nature !== "todos") {
-    chips.push({ label: "Tipo", value: filters.nature });
-  }
-  if (filters.usage !== "todos") {
-    chips.push({ label: "Uso", value: filters.usage });
-  }
-  if (filters.search) {
-    chips.push({ label: "Búsqueda", value: `“${filters.search}”` });
-  }
-
-  return chips;
-}
-
 export function PropertyReport({
   properties,
   owners,
   parcelGeometries,
   filters,
+  locale,
 }: ReportInput) {
+  const intlLocale = locale === "es" ? "es-ES" : "en-GB";
+  const messages = locale === "es" ? esMessages : enMessages;
+  const t = createTranslator({ locale, messages });
+  const currency = new Intl.NumberFormat(intlLocale, {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  });
+  const decimal = new Intl.NumberFormat(intlLocale, {
+    maximumFractionDigits: 0,
+  });
+  const longDate = new Intl.DateTimeFormat(intlLocale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const filterChips: { label: string; value: string }[] = [
+    {
+      label: t("pdf.owners"),
+      value: filters.allOwnersSelected
+        ? t("common.all")
+        : (filters.owners.join(", ") || t("pdf.none")),
+    },
+  ];
+  if (filters.nature !== "todos") {
+    const natureKey =
+      filters.nature === "urbano"
+        ? "common.urban"
+        : filters.nature === "rustico"
+          ? "common.rural"
+          : "common.special";
+    filterChips.push({ label: t("pdf.type"), value: t(natureKey) });
+  }
+  if (filters.usage !== "todos") {
+    filterChips.push({ label: t("pdf.use"), value: filters.usage });
+  }
+  if (filters.search) {
+    filterChips.push({
+      label: t("pdf.search"),
+      value: `“${filters.search}”`,
+    });
+  }
   const ownersById = new Map(owners.map((owner) => [owner.id, owner]));
   const groups = owners
     .map((owner) => ({
@@ -299,7 +306,11 @@ export function PropertyReport({
   );
   if (orphans.length > 0) {
     groups.push({
-      owner: { id: "sin-dueno", name: "Sin propietario", color: COLORS.muted },
+      owner: {
+        id: "no-owner",
+        name: t("common.noOwner"),
+        color: COLORS.muted,
+      },
       items: orphans,
     });
   }
@@ -315,23 +326,20 @@ export function PropertyReport({
   return (
     <Document
       author="Linde"
-      subject="Listado de inmuebles del Catastro"
-      title="Linde — Archivo de propiedades"
+      subject={t("pdf.subject")}
+      title={t("pdf.title")}
     >
       <Page size="A4" style={styles.page}>
         <Text
           fixed
           render={({ pageNumber }) =>
-            pageNumber > 1 ? "Linde · Listado de fincas (continúa)" : ""
+            pageNumber > 1 ? t("pdf.continuation") : ""
           }
           style={styles.runningHead}
         />
 
         <View fixed style={styles.footer}>
-          <Text style={styles.footerNote}>
-            Generado con Linde a partir de los listados de la Sede Electrónica
-            del Catastro. Los valores son los catastrales, no de mercado.
-          </Text>
+          <Text style={styles.footerNote}>{t("pdf.footer")}</Text>
           <Text
             render={({ pageNumber, totalPages }) =>
               `${pageNumber} / ${totalPages}`
@@ -345,36 +353,36 @@ export function PropertyReport({
             <Text style={styles.brandMark}>L</Text>
             <View>
               <Text style={styles.brandName}>Linde</Text>
-              <Text style={styles.brandTag}>ARCHIVO DE PROPIEDADES</Text>
+              <Text style={styles.brandTag}>{t("pdf.archive")}</Text>
             </View>
           </View>
           <View style={styles.mastheadMeta}>
-            <Text style={styles.mastheadTitle}>Listado de fincas</Text>
+            <Text style={styles.mastheadTitle}>{t("pdf.reportTitle")}</Text>
             <Text style={styles.mastheadDate}>{longDate.format(new Date())}</Text>
           </View>
         </View>
 
         <View style={styles.metrics}>
           <View style={styles.metric}>
-            <Text style={styles.metricLabel}>Fincas</Text>
+            <Text style={styles.metricLabel}>{t("pdf.properties")}</Text>
             <Text style={styles.metricValue}>{properties.length}</Text>
           </View>
           <View style={styles.metric}>
-            <Text style={styles.metricLabel}>Valor catastral</Text>
+            <Text style={styles.metricLabel}>{t("pdf.cadastreValue")}</Text>
             <Text style={styles.metricValue}>{currency.format(totalValue)}</Text>
           </View>
           <View style={styles.metric}>
-            <Text style={styles.metricLabel}>Superficie de parcela</Text>
-            <Text style={styles.metricValue}>{area(totalPlot)}</Text>
+            <Text style={styles.metricLabel}>{t("pdf.plotArea")}</Text>
+            <Text style={styles.metricValue}>{area(totalPlot, decimal)}</Text>
           </View>
           <View style={styles.metric}>
-            <Text style={styles.metricLabel}>Superficie construida</Text>
-            <Text style={styles.metricValue}>{area(totalBuilt)}</Text>
+            <Text style={styles.metricLabel}>{t("pdf.builtArea")}</Text>
+            <Text style={styles.metricValue}>{area(totalBuilt, decimal)}</Text>
           </View>
         </View>
 
         <View style={styles.filters}>
-          {filterChips(filters).map((chip) => (
+          {filterChips.map((chip) => (
             <Text key={chip.label} style={styles.filterChip}>
               <Text style={styles.filterChipLabel}>{chip.label}: </Text>
               {chip.value}
@@ -400,23 +408,26 @@ export function PropertyReport({
                   <Text style={styles.ownerName}>{group.owner.name}</Text>
                 </View>
                 <Text style={styles.ownerCount}>
-                  {group.items.length}{" "}
-                  {group.items.length === 1 ? "finca" : "fincas"}
+                  {t("common.properties", { count: group.items.length })}
                 </Text>
               </View>
 
               <View style={styles.tableHead}>
                 <Text style={[styles.headCell, styles.colIndex]}>#</Text>
                 <Text style={[styles.headCell, styles.colDetail]}>
-                  Inmueble
+                  {t("pdf.property")}
                 </Text>
-                <Text style={[styles.headCell, styles.colRight]}>Derecho</Text>
-                <Text style={[styles.headCell, styles.colRight]}>Parcela</Text>
                 <Text style={[styles.headCell, styles.colRight]}>
-                  Construido
+                  {t("pdf.ownership")}
+                </Text>
+                <Text style={[styles.headCell, styles.colRight]}>
+                  {t("pdf.plot")}
+                </Text>
+                <Text style={[styles.headCell, styles.colRight]}>
+                  {t("pdf.built")}
                 </Text>
                 <Text style={[styles.headCell, styles.colValue]}>
-                  Valor catastral
+                  {t("pdf.cadastreValue")}
                 </Text>
               </View>
 
@@ -429,13 +440,20 @@ export function PropertyReport({
                     <Text style={styles.colIndex}>{index + 1}</Text>
                     <View style={styles.colDetail}>
                       <Text style={styles.use}>
-                        {property.uso ?? "Inmueble"}
+                        {property.uso ?? t("common.property")}
                       </Text>
                       <Text style={styles.address}>{property.direccion}</Text>
                       <Text style={styles.reference}>
                         {property.referenciaCatastral} ·{" "}
-                        {NATURE_LABELS[property.nature]}
-                        {property.lat == null && " · Sin localizar"}
+                        {t(
+                          property.nature === "urbano"
+                            ? "common.urban"
+                            : property.nature === "rustico"
+                              ? "common.rural"
+                              : "common.special",
+                        )}
+                        {property.lat == null &&
+                          ` · ${t("app.unlocated")}`}
                       </Text>
                     </View>
                     <Text style={[styles.cellValue, styles.colRight]}>
@@ -443,19 +461,21 @@ export function PropertyReport({
                     </Text>
                     <View style={styles.colRight}>
                       <Text style={styles.cellValue}>
-                        {area(property.superficieParcelaM2)}
+                        {area(property.superficieParcelaM2, decimal)}
                       </Text>
                       {parcel?.officialAreaM2 != null && (
                         <Text style={styles.cellNote}>
-                          {area(parcel.officialAreaM2)} medidos
+                          {t("pdf.measured", {
+                            area: area(parcel.officialAreaM2, decimal),
+                          })}
                         </Text>
                       )}
                     </View>
                     <Text style={[styles.cellValue, styles.colRight]}>
-                      {area(property.superficieConstruidaM2)}
+                      {area(property.superficieConstruidaM2, decimal)}
                     </Text>
                     <Text style={[styles.cellValueStrong, styles.colValue]}>
-                      {money(property.valorCatastral)}
+                      {money(property.valorCatastral, currency)}
                     </Text>
                   </View>
                 );
@@ -463,7 +483,7 @@ export function PropertyReport({
 
               <View style={styles.subtotal} wrap={false}>
                 <Text style={styles.subtotalLabel}>
-                  Total {group.owner.name}
+                  {t("pdf.totalOwner", { owner: group.owner.name })}
                 </Text>
                 <Text style={styles.subtotalValue}>
                   {currency.format(groupValue)}
@@ -476,7 +496,7 @@ export function PropertyReport({
         {groups.length > 1 && (
           <View style={styles.grandTotal} wrap={false}>
             <Text style={styles.grandTotalLabel}>
-              Valor catastral acumulado · {properties.length} fincas
+              {t("pdf.grandTotal", { count: properties.length })}
             </Text>
             <Text style={styles.grandTotalValue}>
               {currency.format(totalValue)}

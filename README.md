@@ -9,10 +9,11 @@ tagged with an owner, so properties belonging to different family members stay
 distinguishable. The filtered selection can be exported as a typeset PDF report,
 grouped by owner and with per-owner subtotals.
 
-The interface is in Spanish, matching the source data.
+The interface is available in Spanish and English. Spanish is the default; imported
+owner names, addresses and Cadastre use labels remain exactly as supplied.
 
-- Landing page: `/`
-- Application: `/map`
+- Spanish: `/`, `/map`
+- English: `/en`, `/en/map`
 
 ## Privacy
 
@@ -22,7 +23,8 @@ This is the starting point of the design: **personal data never leaves the brows
 - The PDF report is generated in the browser too, so property listings are never sent
   anywhere to be typeset.
 - Properties are stored in IndexedDB, on the user's own machine.
-- There is no database, no accounts, no analytics and no cookies.
+- There is no database, no accounts and no analytics. The only cookie stores the
+  selected interface language.
 - The only thing that reaches the server is the **cadastral reference**, which two API
   routes forward to the public Cadastre services to resolve coordinates and geometry.
   References are not logged or linked to any person.
@@ -49,7 +51,8 @@ npm run dev          # http://localhost:3000
 npm test             # unit tests (node:test)
 npm run lint
 npm run build
-npm run preview:pdf  # render the PDF report with synthetic data to /tmp
+npm run preview:pdf       # Spanish PDF preview in /tmp
+npm run preview:pdf -- en # English PDF preview in /tmp
 ```
 
 Requires Node.js 22.6 or newer (tests rely on `--experimental-strip-types`).
@@ -80,11 +83,13 @@ CSP would block the app.
 
 ```
 app/
-  page.tsx                    landing page
-  map/page.tsx                application
+  [locale]/page.tsx           localized landing page
+  [locale]/map/page.tsx       localized application
   api/catastro/coords/        coordinate proxy
   api/catastro/parcel/        parcel geometry proxy
 components/                   map, detail panel, importer, filters
+i18n/                         locale routing, request config and navigation
+messages/                     Spanish and English message catalogs
 lib/catastro/                 spreadsheet and GML parsing, coordinate conversion
 lib/pdf/                      the exported PDF report
 lib/store.ts                  IndexedDB persistence

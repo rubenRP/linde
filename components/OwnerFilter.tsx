@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import type { Owner } from "@/lib/types";
 
@@ -13,10 +14,11 @@ export function OwnerFilter({
   selectedOwnerIds,
   onToggle,
 }: OwnerFilterProps) {
+  const t = useTranslations("common");
   if (owners.length === 0) return null;
 
   return (
-    <div className="owner-filter" aria-label="Filtrar por propietario">
+    <div className="owner-filter" aria-label={t("filterByOwner")}>
       {owners.map((owner) => {
         const selected = selectedOwnerIds.has(owner.id);
         return (

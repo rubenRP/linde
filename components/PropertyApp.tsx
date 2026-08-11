@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
   Building2,
@@ -21,6 +21,7 @@ import {
 } from "react";
 
 import { geocodeMissingProperties } from "@/lib/catastro/geocode";
+import { Link } from "@/i18n/navigation";
 import {
   EMPTY_DATA,
   loadAppData,
@@ -37,23 +38,23 @@ import type {
   PropertyNature,
 } from "@/lib/types";
 import { ImportDialog } from "./ImportDialog";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OwnerFilter } from "./OwnerFilter";
 import { PropertyPanel } from "./PropertyPanel";
 
-const MapView = dynamic(() => import("./MapView"), {
-  ssr: false,
-  loading: () => (
+function MapLoading() {
+  const t = useTranslations("app");
+  return (
     <div className="map-loading">
       <LoaderCircle className="spin" size={24} />
-      Preparando el mapa…
+      {t("preparingMap")}
     </div>
-  ),
-});
+  );
+}
 
-const currency = new Intl.NumberFormat("es-ES", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
+const MapView = dynamic(() => import("./MapView"), {
+  ssr: false,
+  loading: MapLoading,
 });
 
 const parcelRequests = new Map<string, Promise<ParcelGeometry>>();
@@ -68,7 +69,7 @@ function getParcelGeometry(reference: string): Promise<ParcelGeometry> {
   ).then(async (response) => {
     const body = (await response.json()) as ParcelGeometry & { error?: string };
     if (!response.ok) {
-      throw new Error(body.error ?? "No se pudo cargar el contorno.");
+      throw new Error(body.error ?? "");
     }
     return body;
   }).catch((error: unknown) => {
@@ -81,14 +82,15 @@ function getParcelGeometry(reference: string): Promise<ParcelGeometry> {
 
 type NatureFilter = "todos" | PropertyNature;
 
-const NATURE_LABELS: Record<NatureFilter, string> = {
-  todos: "todos",
-  urbano: "Urbano",
-  rustico: "Rústico",
-  especial: "Especial",
-};
-
 export function PropertyApp() {
+  const locale = useLocale();
+  const t = useTranslations("app");
+  const common = useTranslations("common");
+  const currency = new Intl.NumberFormat(locale === "es" ? "es-ES" : "en-GB", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  });
   const [data, setData] = useState<AppData>(EMPTY_DATA);
   const [loaded, setLoaded] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -218,16 +220,16 @@ export function PropertyApp() {
           setParcelFailure({
             reference: selectedReference,
             message:
-              error instanceof Error
+                error instanceof Error && error.message
                 ? error.message
-                : "Contorno no disponible.",
+                  : t("parcelUnavailable"),
           });
         }
       });
     return () => {
       active = false;
     };
-  }, [parcelGeometries, selectedReference]);
+  }, [parcelGeometries, selectedReference, t]);
 
   function toggleOwner(ownerId: string) {
     startTransition(() => {
@@ -250,7 +252,7 @@ export function PropertyApp() {
     properties: Property[],
   ): Promise<AppData> {
     setProgress({ completed: 0, total: properties.length });
-    setStatus("Consultando coordenadas del Catastro…");
+    setStatus(t("loadingCoordinates"));
     const geocoded = await geocodeMissingProperties(properties, {
       onProgress: ({ completed, total }) =>
         setProgress({ completed, total }),
@@ -261,9 +263,7 @@ export function PropertyApp() {
       (property) => property.lat == null || property.lng == null,
     ).length;
     setStatus(
-      failed
-        ? `${failed} fincas no pudieron localizarse. Puedes reintentarlo.`
-        : "Todas las fincas están situadas en el mapa.",
+      failed ? t("locationFailures", { count: failed }) : t("allLocated"),
     );
     setProgress(null);
     return next;
@@ -282,7 +282,10 @@ export function PropertyApp() {
       await resolveLocations(merged, importedProperties);
     } else {
       setStatus(
-        `${parsed.properties.length} inmuebles importados para ${owner.name}.`,
+        t("imported", {
+          count: parsed.properties.length,
+          owner: owner.name,
+        }),
       );
     }
   }
@@ -290,7 +293,7 @@ export function PropertyApp() {
   async function exportPdf() {
     if (filteredProperties.length === 0 || exporting) return;
     setExporting(true);
-    setStatus("Componiendo el PDF…");
+    setStatus(t("buildingPdf"));
     try {
       const { buildPropertyReport } = await import("@/lib/pdf/PropertyReport");
       const blob = await buildPropertyReport({
@@ -302,23 +305,22 @@ export function PropertyApp() {
             .filter((owner) => selectedOwnerIds.has(owner.id))
             .map((owner) => owner.name),
           allOwnersSelected: selectedOwnerIds.size === data.owners.length,
-          nature: NATURE_LABELS[nature],
+          nature,
           usage,
           search: search.trim(),
         },
+        locale: locale === "es" ? "es" : "en",
       });
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = `linde-fincas-${new Date().toISOString().slice(0, 10)}.pdf`;
+      link.download = `linde-properties-${new Date().toISOString().slice(0, 10)}.pdf`;
       link.href = url;
       link.click();
       URL.revokeObjectURL(url);
-      setStatus(
-        `PDF con ${filteredProperties.length} fincas listo para guardar.`,
-      );
+      setStatus(t("pdfReady", { count: filteredProperties.length }));
     } catch {
-      setStatus("No se pudo generar el PDF. Inténtalo de nuevo.");
+      setStatus(t("pdfError"));
     } finally {
       setExporting(false);
     }
@@ -349,11 +351,12 @@ export function PropertyApp() {
           <div className="brand-mark">L</div>
           <div>
             <strong>Linde</strong>
-            <span>Archivo de propiedades</span>
+            <span>{t("archive")}</span>
           </div>
         </Link>
 
         <div className="header-actions">
+          <LanguageSwitcher />
           {unresolvedCount > 0 && (
             <button
               className="secondary-button"
@@ -362,7 +365,7 @@ export function PropertyApp() {
               type="button"
             >
               <LocateFixed aria-hidden size={17} />
-              Situar {unresolvedCount}
+              {t("locate", { count: unresolvedCount })}
             </button>
           )}
           {data.properties.length > 0 && (
@@ -372,8 +375,8 @@ export function PropertyApp() {
               onClick={exportPdf}
               title={
                 filteredProperties.length === 0
-                  ? "No hay fincas que exportar con estos filtros"
-                  : `Exportar ${filteredProperties.length} fincas en PDF`
+                  ? t("nothingToExport")
+                  : t("exportCount", { count: filteredProperties.length })
               }
               type="button"
             >
@@ -382,7 +385,7 @@ export function PropertyApp() {
               ) : (
                 <FileDown aria-hidden size={17} />
               )}
-              Exportar PDF
+              {t("exportPdf")}
             </button>
           )}
           <button
@@ -391,7 +394,7 @@ export function PropertyApp() {
             type="button"
           >
             <Plus aria-hidden size={18} />
-            Importar Excel
+            {t("importExcel")}
           </button>
         </div>
       </header>
@@ -400,11 +403,14 @@ export function PropertyApp() {
         <aside className="property-list">
           <div className="list-heading">
             <div>
-              <span className="section-kicker">Tu archivo</span>
+              <span className="section-kicker">{t("yourArchive")}</span>
               <h1>
                 {filteredProperties.length}
                 <small>
-                  {filteredProperties.length === 1 ? " finca" : " fincas"}
+                  {" "}
+                  {common("propertyNoun", {
+                    count: filteredProperties.length,
+                  })}
                 </small>
               </h1>
             </div>
@@ -423,33 +429,33 @@ export function PropertyApp() {
                 <Search aria-hidden size={16} />
                 <input
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Dirección o referencia"
+                  placeholder={t("search")}
                   value={search}
                 />
               </label>
 
               <div className="select-row">
                 <label>
-                  <span>Tipo</span>
+                  <span>{t("type")}</span>
                   <select
                     onChange={(event) =>
                       setNature(event.target.value as NatureFilter)
                     }
                     value={nature}
                   >
-                    <option value="todos">Todos</option>
-                    <option value="urbano">Urbano</option>
-                    <option value="rustico">Rústico</option>
-                    <option value="especial">Especial</option>
+                    <option value="todos">{common("all")}</option>
+                    <option value="urbano">{common("urban")}</option>
+                    <option value="rustico">{common("rural")}</option>
+                    <option value="especial">{common("special")}</option>
                   </select>
                 </label>
                 <label>
-                  <span>Uso</span>
+                  <span>{t("use")}</span>
                   <select
                     onChange={(event) => setUsage(event.target.value)}
                     value={usage}
                   >
-                    <option value="todos">Todos</option>
+                    <option value="todos">{common("all")}</option>
                     {usages.map((item) => (
                       <option key={item} value={item}>
                         {item}
@@ -477,23 +483,20 @@ export function PropertyApp() {
               <div className="empty-state">
                 <span className="empty-state__line" />
                 <Trees aria-hidden size={32} />
-                <h2>Empieza por el Catastro</h2>
-                <p>
-                  Importa el Excel de un propietario. Linde leerá cada finca y
-                  la situará en este mapa.
-                </p>
+                <h2>{t("noPropertiesTitle")}</h2>
+                <p>{t("noPropertiesBody")}</p>
                 <button
                   className="text-button"
                   onClick={() => setImportOpen(true)}
                   type="button"
                 >
-                  Importar primer archivo
+                  {t("firstImport")}
                   <ArrowUpRight aria-hidden size={16} />
                 </button>
               </div>
             ) : filteredProperties.length === 0 ? (
               <div className="no-results">
-                <p>No hay fincas con estos filtros.</p>
+                <p>{t("noResults")}</p>
                 <button
                   className="text-button"
                   onClick={() => {
@@ -506,7 +509,7 @@ export function PropertyApp() {
                   }}
                   type="button"
                 >
-                  Limpiar filtros
+                  {t("clearFilters")}
                 </button>
               </div>
             ) : (
@@ -532,7 +535,7 @@ export function PropertyApp() {
                       )}
                     </span>
                     <span className="property-row__copy">
-                      <strong>{property.uso ?? "Inmueble"}</strong>
+                      <strong>{property.uso ?? common("property")}</strong>
                       <span>{property.direccion}</span>
                       <small>
                         <i
@@ -540,7 +543,7 @@ export function PropertyApp() {
                           style={{ backgroundColor: owner?.color }}
                         />
                         {owner?.name}
-                        {property.lat == null && " · Sin localizar"}
+                        {property.lat == null && ` · ${t("unlocated")}`}
                       </small>
                     </span>
                     <span className="property-row__value">
@@ -555,7 +558,7 @@ export function PropertyApp() {
           </div>
         </aside>
 
-        <section className="map-stage" aria-label="Mapa de propiedades">
+        <section className="map-stage" aria-label={t("mapAria")}>
           <MapView
             onSelect={setSelectedId}
             owners={data.owners}
@@ -564,8 +567,8 @@ export function PropertyApp() {
             selectedId={selectedId}
           />
           <div className="map-caption">
-            <span>León, España</span>
-            <span>Datos cartográficos © OpenStreetMap</span>
+            <span>{t("location")}</span>
+            <span>{t("mapCredits")}</span>
           </div>
           {selectedProperty && (
             <PropertyPanel

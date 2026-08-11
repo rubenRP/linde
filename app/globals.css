@@ -81,6 +81,36 @@ a:focus-visible {
   gap: 22px;
 }
 
+.language-switcher {
+  align-items: center;
+  border: 1px solid rgb(99 113 110 / 35%);
+  border-radius: 6px;
+  display: inline-flex;
+  padding: 2px;
+}
+
+.language-switcher button {
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: 0.05em;
+  padding: 5px 6px;
+}
+
+.language-switcher button[aria-current="true"] {
+  background: var(--clay);
+  color: white;
+}
+
+.app-header .language-switcher {
+  border-color: rgb(255 255 255 / 28%);
+  color: rgb(255 255 255 / 70%);
+}
+
 .landing-nav nav a {
   color: var(--ink-muted);
   font-size: 13.5px;

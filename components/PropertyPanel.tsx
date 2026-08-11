@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ExternalLink,
   LoaderCircle,
@@ -6,6 +8,7 @@ import {
   Ruler,
   X,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { Owner, ParcelGeometry, Property } from "@/lib/types";
 
@@ -18,22 +21,16 @@ type PropertyPanelProps = {
   onClose: () => void;
 };
 
-const numberFormatter = new Intl.NumberFormat("es-ES");
-const currencyFormatter = new Intl.NumberFormat("es-ES", {
-  style: "currency",
-  currency: "EUR",
-});
-
-function formatArea(value: number | null) {
-  return value == null ? "—" : `${numberFormatter.format(value)} m²`;
+function formatArea(value: number | null, formatter: Intl.NumberFormat) {
+  return value == null ? "—" : `${formatter.format(value)} m²`;
 }
 
-function formatCurrency(value: number | null) {
-  return value == null ? "—" : currencyFormatter.format(value);
+function formatCurrency(value: number | null, formatter: Intl.NumberFormat) {
+  return value == null ? "—" : formatter.format(value);
 }
 
-function formatLength(value: number) {
-  return `${numberFormatter.format(Number(value.toFixed(1)))} m`;
+function formatLength(value: number, formatter: Intl.NumberFormat) {
+  return `${formatter.format(Number(value.toFixed(1)))} m`;
 }
 
 function DetailRow({
@@ -59,21 +56,38 @@ export function PropertyPanel({
   parcelError,
   onClose,
 }: PropertyPanelProps) {
+  const locale = useLocale();
+  const t = useTranslations("panel");
+  const common = useTranslations("common");
+  const numberFormatter = new Intl.NumberFormat(
+    locale === "es" ? "es-ES" : "en-GB",
+  );
+  const currencyFormatter = new Intl.NumberFormat(
+    locale === "es" ? "es-ES" : "en-GB",
+    { style: "currency", currency: "EUR" },
+  );
+  const natureLabel = common(
+    property.nature === "urbano"
+      ? "urban"
+      : property.nature === "rustico"
+        ? "rural"
+        : "special",
+  );
   const rc1 = property.referenciaCatastral.slice(0, 7);
   const rc2 = property.referenciaCatastral.slice(7, 14);
   const catastroUrl = `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?RC1=${rc1}&RC2=${rc2}`;
 
   return (
-    <aside className="property-panel" aria-label="Detalle del inmueble">
+    <aside className="property-panel" aria-label={t("aria")}>
       <div className="property-panel__top">
         <span className="property-panel__eyebrow">
           {owner && (
             <i style={{ backgroundColor: owner.color }} aria-hidden />
           )}
-          {owner?.name ?? "Sin propietario"} · {property.nature}
+          {owner?.name ?? common("noOwner")} · {natureLabel}
         </span>
         <button
-          aria-label="Cerrar detalle"
+          aria-label={t("close")}
           className="icon-button"
           onClick={onClose}
           type="button"
@@ -82,7 +96,7 @@ export function PropertyPanel({
         </button>
       </div>
 
-      <h2>{property.uso ?? "Inmueble"}</h2>
+      <h2>{property.uso ?? common("property")}</h2>
       <p className="property-panel__address">
         <MapPin aria-hidden size={16} />
         {property.direccion}
@@ -91,12 +105,16 @@ export function PropertyPanel({
       <div className="property-panel__measure">
         <Ruler aria-hidden size={18} />
         <div>
-          <span>Parcela</span>
-          <strong>{formatArea(property.superficieParcelaM2)}</strong>
+          <span>{t("plot")}</span>
+          <strong>
+            {formatArea(property.superficieParcelaM2, numberFormatter)}
+          </strong>
         </div>
         <div>
-          <span>Construidos</span>
-          <strong>{formatArea(property.superficieConstruidaM2)}</strong>
+          <span>{t("built")}</span>
+          <strong>
+            {formatArea(property.superficieConstruidaM2, numberFormatter)}
+          </strong>
         </div>
       </div>
 
@@ -104,15 +122,15 @@ export function PropertyPanel({
         <div className="parcel-dimensions__heading">
           <span>
             <Pentagon aria-hidden size={16} />
-            Contorno catastral
+            {t("boundary")}
           </span>
-          {parcel && <small>Geometría oficial</small>}
+          {parcel && <small>{t("officialGeometry")}</small>}
         </div>
 
         {parcelLoading && (
           <p className="parcel-message">
             <LoaderCircle className="spin" aria-hidden size={15} />
-            Midiendo los límites…
+            {t("measuring")}
           </p>
         )}
         {parcelError && <p className="parcel-message">{parcelError}</p>}
@@ -120,31 +138,30 @@ export function PropertyPanel({
           <>
             <div className="parcel-dimensions__metrics">
               <div>
-                <span>Área oficial</span>
-                <strong>{formatArea(parcel.officialAreaM2)}</strong>
+                <span>{t("officialArea")}</span>
+                <strong>
+                  {formatArea(parcel.officialAreaM2, numberFormatter)}
+                </strong>
               </div>
               <div>
-                <span>Perímetro</span>
-                <strong>{formatLength(parcel.perimeterM)}</strong>
+                <span>{t("perimeter")}</span>
+                <strong>{formatLength(parcel.perimeterM, numberFormatter)}</strong>
               </div>
             </div>
             <details className="parcel-edges">
               <summary>
-                {parcel.edgeLengthsM.length} lados medidos
-                <span>Ver dimensiones</span>
+                {t("measuredSides", { count: parcel.edgeLengthsM.length })}
+                <span>{t("viewDimensions")}</span>
               </summary>
               <ol>
                 {parcel.edgeLengthsM.map((length, index) => (
                   <li key={`${index}:${length}`}>
-                    <span>Lado {index + 1}</span>
-                    <strong>{formatLength(length)}</strong>
+                    <span>{t("side", { number: index + 1 })}</span>
+                    <strong>{formatLength(length, numberFormatter)}</strong>
                   </li>
                 ))}
               </ol>
-              <p>
-                Longitudes calculadas sobre el contorno oficial; pueden variar
-                ligeramente respecto a una medición topográfica.
-              </p>
+              <p>{t("measurementNote")}</p>
             </details>
           </>
         )}
@@ -152,23 +169,28 @@ export function PropertyPanel({
 
       <dl className="property-panel__details">
         <DetailRow
-          label="Referencia"
+          label={t("reference")}
           value={<code>{property.referenciaCatastral}</code>}
         />
         <DetailRow
-          label="Derecho"
+          label={t("ownership")}
           value={`${numberFormatter.format(property.derechoPct)} %`}
         />
-        <DetailRow label="Valor del suelo" value={formatCurrency(property.valorSuelo)} />
         <DetailRow
-          label="Valor construcción"
-          value={formatCurrency(property.valorConstruccion)}
+          label={t("landValue")}
+          value={formatCurrency(property.valorSuelo, currencyFormatter)}
         />
         <DetailRow
-          label="Valor catastral"
-          value={formatCurrency(property.valorCatastral)}
+          label={t("buildingValue")}
+          value={formatCurrency(property.valorConstruccion, currencyFormatter)}
         />
-        {property.nif && <DetailRow label="NIF del archivo" value={property.nif} />}
+        <DetailRow
+          label={t("cadastreValue")}
+          value={formatCurrency(property.valorCatastral, currencyFormatter)}
+        />
+        {property.nif && (
+          <DetailRow label={t("sourceTaxId")} value={property.nif} />
+        )}
       </dl>
 
       <a
@@ -177,7 +199,7 @@ export function PropertyPanel({
         rel="noreferrer"
         target="_blank"
       >
-        Abrir en la Sede del Catastro
+        {t("openCadastre")}
         <ExternalLink aria-hidden size={16} />
       </a>
     </aside>

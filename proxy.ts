@@ -1,4 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { NextRequest } from "next/server";
+
+import { routing } from "./i18n/routing";
+
+const handleI18nRouting = createMiddleware(routing);
 
 const TILE_HOSTS = [
   "https://*.tile.openstreetmap.org",
@@ -32,13 +37,12 @@ export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = contentSecurityPolicy(nonce);
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", policy);
+  // next-intl accepts a mutable NextRequest. Adding the headers before locale
+  // routing ensures rewrites still forward the nonce to Next.js rendering.
+  request.headers.set("x-nonce", nonce);
+  request.headers.set("Content-Security-Policy", policy);
 
-  const response = NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  const response = handleI18nRouting(request);
   response.headers.set("Content-Security-Policy", policy);
   return response;
 }
@@ -46,7 +50,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      source: "/((?!api|_next|_vercel|.*\\..*).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

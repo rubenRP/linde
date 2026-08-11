@@ -11,6 +11,7 @@ const owners: Owner[] = [
   { id: "abuela", name: "Abuela", color: "#D85A38" },
   { id: "madre", name: "Madre", color: "#147D73" },
 ];
+const locale = process.argv[2] === "en" ? "en" : "es";
 
 const PLACES = [
   "VALDERREGUERAS",
@@ -58,6 +59,7 @@ await renderToFile(
       usage: "todos",
       search: "",
     }}
+    locale={locale}
     owners={owners}
     parcelGeometries={{
       "9872000VH5797S": {
@@ -71,7 +73,7 @@ await renderToFile(
     }}
     properties={properties}
   />,
-  "/tmp/linde-report-preview.pdf",
+  `/tmp/linde-report-preview-${locale}.pdf`,
 );
 
-console.log("written /tmp/linde-report-preview.pdf");
+console.log(`written /tmp/linde-report-preview-${locale}.pdf`);

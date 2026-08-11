@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "title": "Linde — Your Spanish properties on a map",
+    "description": "Import Spanish Cadastre property lists, locate every property on the map with its official boundary, and filter them by owner. Everything stays in your browser.",
+    "mapTitle": "Map — Linde",
+    "mapDescription": "Import your Spanish Cadastre lists and explore every property on the map."
+  },
+  "common": {
+    "all": "All",
+    "property": "Property",
+    "properties": "{count, plural, one {# property} other {# properties}}",
+    "propertyNoun": "{count, plural, one {property} other {properties}}",
+    "urban": "Urban",
+    "rural": "Rural",
+    "special": "Special",
+    "close": "Close",
+    "noOwner": "No owner",
+    "language": "Language",
+    "filterByOwner": "Filter by owner"
+  },
+  "landing": {
+    "cadastreSite": "Cadastre website",
+    "openApp": "Open the app",
+    "eyebrow": "Spanish Cadastre · Private map",
+    "headline": "Your family's properties,",
+    "headlineAccent": " finally on a map",
+    "lead": "Linde turns Spanish Cadastre lists into a visual archive: import each owner's spreadsheet and see where every parcel is, how large it is, and what its assessed value is.",
+    "start": "Start with my spreadsheet",
+    "note": "No account. Nothing uploaded to a server.",
+    "sampleOwner": "Grandmother · rural",
+    "sampleUse": "Agricultural",
+    "sampleAddress": "Polygon 31 Parcel 424",
+    "officialArea": "Official area",
+    "perimeter": "Perimeter",
+    "ownership": "Ownership",
+    "cadastreValue": "Assessed value",
+    "stepsTitle": "Three steps, that's it",
+    "steps": {
+      "download": {
+        "title": "Download your list",
+        "body": "Request the property list for a Spanish tax ID from the Cadastre website and save the spreadsheet it provides."
+      },
+      "import": {
+        "title": "Import it with a name",
+        "body": "Tag each file with its owner—grandmother, mother, you—so you can separate them later with one click."
+      },
+      "map": {
+        "title": "See where everything is",
+        "body": "Linde locates every cadastral reference and draws each property on the map with its details alongside it."
+      }
+    },
+    "featuresTitle": "What you will see",
+    "features": {
+      "parcels": {
+        "title": "Real parcels, not pins",
+        "body": "The official boundary of each property, downloaded from the Cadastre INSPIRE service and overlaid on the map."
+      },
+      "measures": {
+        "title": "Measurements at a glance",
+        "body": "Official area, perimeter, and the length of every parcel edge, calculated from cadastral geometry."
+      },
+      "owners": {
+        "title": "Filter by owner",
+        "body": "Turn owners on and off to see at a glance what belongs to whom, with one colour per person."
+      },
+      "types": {
+        "title": "Urban and rural",
+        "body": "Works equally well for flats and building plots or rural parcels, including properties without a postal address."
+      }
+    },
+    "privacyTitle": "Your data never leaves your browser",
+    "privacyBody": "Spreadsheets are read on your own device and properties are saved in local browser storage. Linde has no database or user accounts: only cadastral references are sent over the network to the public Cadastre services that locate each parcel.",
+    "closingTitle": "Open the map and try a property list",
+    "goToMap": "Go to the map",
+    "credits": "Map © OpenStreetMap · Cadastral data © Dirección General del Catastro",
+    "sourceCode": "Source code"
+  },
+  "app": {
+    "archive": "Property archive",
+    "exportPdf": "Export PDF",
+    "importExcel": "Import spreadsheet",
+    "locate": "Locate {count}",
+    "yourArchive": "Your archive",
+    "search": "Address or reference",
+    "type": "Type",
+    "use": "Use",
+    "noPropertiesTitle": "Start with the Cadastre",
+    "noPropertiesBody": "Import an owner's spreadsheet. Linde will read every property and place it on this map.",
+    "firstImport": "Import first file",
+    "noResults": "No properties match these filters.",
+    "clearFilters": "Clear filters",
+    "unlocated": "Not located",
+    "mapAria": "Property map",
+    "location": "León, Spain",
+    "mapCredits": "Map data © OpenStreetMap",
+    "preparingMap": "Preparing the map…",
+    "loadingCoordinates": "Fetching coordinates from the Cadastre…",
+    "allLocated": "All properties are located on the map.",
+    "locationFailures": "{count, plural, one {# property could not be located. You can retry.} other {# properties could not be located. You can retry.}}",
+    "imported": "{count} properties imported for {owner}.",
+    "parcelLoadError": "The boundary could not be loaded.",
+    "parcelUnavailable": "Boundary unavailable.",
+    "buildingPdf": "Preparing the PDF…",
+    "pdfReady": "PDF with {count} properties is ready to save.",
+    "pdfError": "The PDF could not be generated. Please try again.",
+    "nothingToExport": "No properties match the current filters",
+    "exportCount": "Export {count} properties to PDF"
+  },
+  "import": {
+    "fileRequired": "Select a .xlsx file from the Spanish Cadastre.",
+    "ownerRequired": "Select an owner.",
+    "emptyFile": "The file does not contain any recognised properties.",
+    "failed": "The file could not be imported.",
+    "kicker": "New file",
+    "title": "Import from the Cadastre",
+    "owner": "Owner",
+    "newOwner": "+ New owner",
+    "name": "Name",
+    "namePlaceholder": "Grandmother, Mother, Alex…",
+    "selectFile": "Select the property list",
+    "fileHelp": "Spreadsheet exported from the Spanish Cadastre website",
+    "locating": "Locating properties",
+    "importing": "Importing…",
+    "submit": "Import and place on map"
+  },
+  "panel": {
+    "aria": "Property details",
+    "close": "Close details",
+    "plot": "Plot",
+    "built": "Built",
+    "boundary": "Cadastral boundary",
+    "officialGeometry": "Official geometry",
+    "measuring": "Measuring the boundary…",
+    "officialArea": "Official area",
+    "perimeter": "Perimeter",
+    "measuredSides": "{count, plural, one {# measured side} other {# measured sides}}",
+    "viewDimensions": "View dimensions",
+    "side": "Side {number}",
+    "measurementNote": "Lengths calculated from the official boundary; they may differ slightly from a land survey.",
+    "reference": "Reference",
+    "ownership": "Ownership",
+    "landValue": "Land value",
+    "buildingValue": "Building value",
+    "cadastreValue": "Assessed value",
+    "sourceTaxId": "Tax ID in source file",
+    "openCadastre": "Open on the Cadastre website"
+  },
+  "map": {
+    "cadastreAttribution": "Map © Dirección General del Catastro"
+  },
+  "pdf": {
+    "subject": "Spanish Cadastre property list",
+    "title": "Linde — Property archive",
+    "archive": "PROPERTY ARCHIVE",
+    "reportTitle": "Property list",
+    "properties": "Properties",
+    "cadastreValue": "Assessed value",
+    "plotArea": "Total plot area",
+    "builtArea": "Total built area",
+    "owners": "Owners",
+    "none": "None",
+    "type": "Type",
+    "use": "Use",
+    "search": "Search",
+    "continuation": "Linde · Property list (continued)",
+    "property": "Property",
+    "ownership": "Ownership",
+    "plot": "Plot",
+    "built": "Built",
+    "totalOwner": "Total {owner}",
+    "grandTotal": "Combined assessed value · {count} properties",
+    "footer": "Generated with Linde from Spanish Cadastre property lists. Values shown are assessed values, not market values.",
+    "measured": "{area} measured"
+  }
+}

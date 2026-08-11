@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { parseCatastroExport } from "@/lib/catastro/parseExport";
 import { createOwner } from "@/lib/store";
@@ -22,6 +23,8 @@ export function ImportDialog({
   onClose,
   onImport,
 }: ImportDialogProps) {
+  const t = useTranslations("import");
+  const common = useTranslations("common");
   const [ownerChoice, setOwnerChoice] = useState(
     owners.length > 0 ? owners[0].id : "new",
   );
@@ -36,7 +39,7 @@ export function ImportDialog({
     event.preventDefault();
     setError(null);
     if (!file) {
-      setError("Selecciona un archivo .xlsx del Catastro.");
+      setError(t("fileRequired"));
       return;
     }
 
@@ -46,10 +49,10 @@ export function ImportDialog({
         ownerChoice === "new"
           ? createOwner(ownerName, owners)
           : owners.find((item) => item.id === ownerChoice);
-      if (!owner) throw new Error("Selecciona un propietario.");
+      if (!owner) throw new Error(t("ownerRequired"));
       const parsed = parseCatastroExport(await file.arrayBuffer());
       if (parsed.properties.length === 0) {
-        throw new Error("El archivo no contiene inmuebles reconocibles.");
+        throw new Error(t("emptyFile"));
       }
       await onImport(owner, parsed);
       setFile(null);
@@ -57,7 +60,7 @@ export function ImportDialog({
       onClose();
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "No se pudo importar.",
+        caught instanceof Error ? caught.message : t("failed"),
       );
     } finally {
       setBusy(false);
@@ -74,11 +77,11 @@ export function ImportDialog({
       >
         <div className="dialog-heading">
           <div>
-            <span className="dialog-kicker">Nuevo archivo</span>
-            <h2 id="import-title">Importar desde Catastro</h2>
+            <span className="dialog-kicker">{t("kicker")}</span>
+            <h2 id="import-title">{t("title")}</h2>
           </div>
           <button
-            aria-label="Cerrar"
+            aria-label={common("close")}
             className="icon-button"
             disabled={busy}
             onClick={onClose}
@@ -90,7 +93,7 @@ export function ImportDialog({
 
         <form onSubmit={handleSubmit}>
           <label className="field">
-            <span>Propietario</span>
+            <span>{t("owner")}</span>
             <select
               disabled={busy}
               onChange={(event) => setOwnerChoice(event.target.value)}
@@ -101,18 +104,18 @@ export function ImportDialog({
                   {owner.name}
                 </option>
               ))}
-              <option value="new">+ Nuevo propietario</option>
+              <option value="new">{t("newOwner")}</option>
             </select>
           </label>
 
           {ownerChoice === "new" && (
             <label className="field">
-              <span>Nombre</span>
+              <span>{t("name")}</span>
               <input
                 autoFocus
                 disabled={busy}
                 onChange={(event) => setOwnerName(event.target.value)}
-                placeholder="Abuela, Madre, Rubén…"
+                placeholder={t("namePlaceholder")}
                 value={ownerName}
               />
             </label>
@@ -126,14 +129,14 @@ export function ImportDialog({
               type="file"
             />
             <FileSpreadsheet aria-hidden size={28} />
-            <strong>{file?.name ?? "Selecciona el listado de inmuebles"}</strong>
-            <span>Archivo Excel exportado desde la Sede del Catastro</span>
+            <strong>{file?.name ?? t("selectFile")}</strong>
+            <span>{t("fileHelp")}</span>
           </label>
 
           {progress && progress.total > 0 && (
             <div className="import-progress" aria-live="polite">
               <div>
-                <span>Localizando fincas</span>
+                <span>{t("locating")}</span>
                 <strong>
                   {progress.completed} / {progress.total}
                 </strong>
@@ -144,9 +147,13 @@ export function ImportDialog({
 
           {error && <p className="form-error">{error}</p>}
 
-          <button className="primary-button primary-button--wide" disabled={busy} type="submit">
+          <button
+            className="primary-button primary-button--wide"
+            disabled={busy}
+            type="submit"
+          >
             <Upload aria-hidden size={17} />
-            {busy ? "Importando…" : "Importar y situar en el mapa"}
+            {busy ? t("importing") : t("submit")}
           </button>
         </form>
       </section>

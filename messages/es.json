@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "title": "Linde — Tus fincas del Catastro en un mapa",
+    "description": "Importa los listados de inmuebles del Catastro, sitúa cada finca en el mapa con su contorno oficial y fíltralas por propietario. Todo en tu navegador.",
+    "mapTitle": "Mapa — Linde",
+    "mapDescription": "Importa tus listados del Catastro y consulta cada finca sobre el mapa."
+  },
+  "common": {
+    "all": "Todos",
+    "property": "Inmueble",
+    "properties": "{count, plural, one {# finca} other {# fincas}}",
+    "propertyNoun": "{count, plural, one {finca} other {fincas}}",
+    "urban": "Urbano",
+    "rural": "Rústico",
+    "special": "Especial",
+    "close": "Cerrar",
+    "noOwner": "Sin propietario",
+    "language": "Idioma",
+    "filterByOwner": "Filtrar por propietario"
+  },
+  "landing": {
+    "cadastreSite": "Sede del Catastro",
+    "openApp": "Abrir la app",
+    "eyebrow": "Catastro español · Mapa privado",
+    "headline": "Las fincas de tu familia,",
+    "headlineAccent": " por fin en un mapa",
+    "lead": "Linde convierte los listados del Catastro en un archivo visual: importa el Excel de cada propietario y ve dónde está cada parcela, cuánto mide y qué valor tiene.",
+    "start": "Empezar con mi Excel",
+    "note": "Sin cuenta. Sin subir nada a ningún servidor.",
+    "sampleOwner": "Abuela · rústico",
+    "sampleUse": "Agrario",
+    "sampleAddress": "Polígono 31 Parcela 424",
+    "officialArea": "Área oficial",
+    "perimeter": "Perímetro",
+    "ownership": "Derecho",
+    "cadastreValue": "Valor catastral",
+    "stepsTitle": "Tres pasos y ya está",
+    "steps": {
+      "download": {
+        "title": "Descarga tu listado",
+        "body": "En la Sede Electrónica del Catastro, pide el listado de inmuebles de un NIF y guarda el Excel que te devuelve."
+      },
+      "import": {
+        "title": "Impórtalo con un nombre",
+        "body": "Cada archivo se etiqueta con su dueño —abuela, madre, tú— para poder separarlos después con un clic."
+      },
+      "map": {
+        "title": "Mira dónde está todo",
+        "body": "Linde localiza cada referencia catastral y dibuja las fincas sobre el mapa, con sus datos al lado."
+      }
+    },
+    "featuresTitle": "Qué vas a ver",
+    "features": {
+      "parcels": {
+        "title": "Parcelas reales, no chinchetas",
+        "body": "El contorno oficial de cada finca, descargado del servicio INSPIRE del Catastro y superpuesto sobre el mapa."
+      },
+      "measures": {
+        "title": "Medidas a la vista",
+        "body": "Superficie oficial, perímetro y la longitud de cada lado de la parcela, calculados sobre la geometría catastral."
+      },
+      "owners": {
+        "title": "Filtros por propietario",
+        "body": "Enciende y apaga dueños para ver de un vistazo qué es de quién, con un color por persona."
+      },
+      "types": {
+        "title": "Urbano y rústico",
+        "body": "Funciona igual con pisos y solares que con parcelas de polígono, incluidas las que no tienen dirección postal."
+      }
+    },
+    "privacyTitle": "Tus datos no salen de tu navegador",
+    "privacyBody": "Los Excel se leen en tu propio equipo y las fincas se guardan en el almacenamiento local del navegador. Linde no tiene base de datos ni cuentas de usuario: lo único que viaja a la red son las referencias catastrales que se consultan contra los servicios públicos del Catastro para situar cada parcela.",
+    "closingTitle": "Abre el mapa y prueba con un listado",
+    "goToMap": "Ir al mapa",
+    "credits": "Cartografía © OpenStreetMap · Datos catastrales © Dirección General del Catastro",
+    "sourceCode": "Código fuente"
+  },
+  "app": {
+    "archive": "Archivo de propiedades",
+    "exportPdf": "Exportar PDF",
+    "importExcel": "Importar Excel",
+    "locate": "Situar {count}",
+    "yourArchive": "Tu archivo",
+    "search": "Dirección o referencia",
+    "type": "Tipo",
+    "use": "Uso",
+    "noPropertiesTitle": "Empieza por el Catastro",
+    "noPropertiesBody": "Importa el Excel de un propietario. Linde leerá cada finca y la situará en este mapa.",
+    "firstImport": "Importar primer archivo",
+    "noResults": "No hay fincas con estos filtros.",
+    "clearFilters": "Limpiar filtros",
+    "unlocated": "Sin localizar",
+    "mapAria": "Mapa de propiedades",
+    "location": "León, España",
+    "mapCredits": "Datos cartográficos © OpenStreetMap",
+    "preparingMap": "Preparando el mapa…",
+    "loadingCoordinates": "Consultando coordenadas del Catastro…",
+    "allLocated": "Todas las fincas están situadas en el mapa.",
+    "locationFailures": "{count, plural, one {# finca no pudo localizarse. Puedes reintentarlo.} other {# fincas no pudieron localizarse. Puedes reintentarlo.}}",
+    "imported": "{count} inmuebles importados para {owner}.",
+    "parcelLoadError": "No se pudo cargar el contorno.",
+    "parcelUnavailable": "Contorno no disponible.",
+    "buildingPdf": "Componiendo el PDF…",
+    "pdfReady": "PDF con {count} fincas listo para guardar.",
+    "pdfError": "No se pudo generar el PDF. Inténtalo de nuevo.",
+    "nothingToExport": "No hay fincas que exportar con estos filtros",
+    "exportCount": "Exportar {count} fincas en PDF"
+  },
+  "import": {
+    "fileRequired": "Selecciona un archivo .xlsx del Catastro.",
+    "ownerRequired": "Selecciona un propietario.",
+    "emptyFile": "El archivo no contiene inmuebles reconocibles.",
+    "failed": "No se pudo importar.",
+    "kicker": "Nuevo archivo",
+    "title": "Importar desde Catastro",
+    "owner": "Propietario",
+    "newOwner": "+ Nuevo propietario",
+    "name": "Nombre",
+    "namePlaceholder": "Abuela, Madre, Rubén…",
+    "selectFile": "Selecciona el listado de inmuebles",
+    "fileHelp": "Archivo Excel exportado desde la Sede del Catastro",
+    "locating": "Localizando fincas",
+    "importing": "Importando…",
+    "submit": "Importar y situar en el mapa"
+  },
+  "panel": {
+    "aria": "Detalle del inmueble",
+    "close": "Cerrar detalle",
+    "plot": "Parcela",
+    "built": "Construidos",
+    "boundary": "Contorno catastral",
+    "officialGeometry": "Geometría oficial",
+    "measuring": "Midiendo los límites…",
+    "officialArea": "Área oficial",
+    "perimeter": "Perímetro",
+    "measuredSides": "{count, plural, one {# lado medido} other {# lados medidos}}",
+    "viewDimensions": "Ver dimensiones",
+    "side": "Lado {number}",
+    "measurementNote": "Longitudes calculadas sobre el contorno oficial; pueden variar ligeramente respecto a una medición topográfica.",
+    "reference": "Referencia",
+    "ownership": "Derecho",
+    "landValue": "Valor del suelo",
+    "buildingValue": "Valor construcción",
+    "cadastreValue": "Valor catastral",
+    "sourceTaxId": "NIF del archivo",
+    "openCadastre": "Abrir en la Sede del Catastro"
+  },
+  "map": {
+    "cadastreAttribution": "Cartografía © Dirección General del Catastro"
+  },
+  "pdf": {
+    "subject": "Listado de inmuebles del Catastro",
+    "title": "Linde — Archivo de propiedades",
+    "archive": "ARCHIVO DE PROPIEDADES",
+    "reportTitle": "Listado de fincas",
+    "properties": "Fincas",
+    "cadastreValue": "Valor catastral",
+    "plotArea": "Superficie de parcela",
+    "builtArea": "Superficie construida",
+    "owners": "Propietarios",
+    "none": "Ninguno",
+    "type": "Tipo",
+    "use": "Uso",
+    "search": "Búsqueda",
+    "continuation": "Linde · Listado de fincas (continúa)",
+    "property": "Inmueble",
+    "ownership": "Derecho",
+    "plot": "Parcela",
+    "built": "Construido",
+    "totalOwner": "Total {owner}",
+    "grandTotal": "Valor catastral acumulado · {count} fincas",
+    "footer": "Generado con Linde a partir de los listados de la Sede Electrónica del Catastro. Los valores son los catastrales, no de mercado.",
+    "measured": "{area} medidos"
+  }
+}
