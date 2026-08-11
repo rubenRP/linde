@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { fetchCatastro } from "@/lib/catastro/fetch";
 import { parseParcelGml } from "@/lib/catastro/parcel";
 import { rateLimit } from "@/lib/rateLimit";
 
@@ -38,10 +39,9 @@ export async function GET(request: NextRequest) {
   });
 
   try {
-    const response = await fetch(`${CATASTRO_WFS_URL}?${params}`, {
-      signal: AbortSignal.timeout(15_000),
+    const response = await fetchCatastro(`${CATASTRO_WFS_URL}?${params}`, {
+      timeoutMs: 15_000,
       next: { revalidate: 86_400 },
-      headers: { Accept: "application/gml+xml, application/xml, text/xml" },
     });
 
     if (!response.ok) {

@@ -4,6 +4,7 @@ import {
   parseCatastroCoordinatesXml,
   toWgs84,
 } from "@/lib/catastro/coordinates";
+import { fetchCatastro } from "@/lib/catastro/fetch";
 import { rateLimit } from "@/lib/rateLimit";
 
 const CATASTRO_COORDINATES_URL =
@@ -39,11 +40,14 @@ export async function GET(request: NextRequest) {
   });
 
   try {
-    const response = await fetch(`${CATASTRO_COORDINATES_URL}?${params}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
-      headers: { Accept: "application/xml, text/xml" },
-    });
+    const response = await fetchCatastro(
+      `${CATASTRO_COORDINATES_URL}?${params}`,
+      {
+        cache: "no-store",
+        timeoutMs: 12_000,
+        headers: { Accept: "application/xml, text/xml" },
+      },
+    );
 
     if (!response.ok) {
       throw new Error(`Catastro respondió con HTTP ${response.status}.`);

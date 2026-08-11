@@ -2,6 +2,7 @@ import "@fontsource-variable/outfit";
 import "leaflet/dist/leaflet.css";
 import "../globals.css";
 
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -59,6 +60,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>
+        <Analytics />
       </body>
     </html>
   );

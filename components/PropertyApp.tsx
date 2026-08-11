@@ -58,24 +58,48 @@ const MapView = dynamic(() => import("./MapView"), {
 });
 
 const parcelRequests = new Map<string, Promise<ParcelGeometry>>();
+const PARCEL_CLIENT_RETRIES = 2;
+
+async function fetchParcelGeometry(
+  parcelReference: string,
+): Promise<ParcelGeometry> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= PARCEL_CLIENT_RETRIES; attempt += 1) {
+    try {
+      const response = await fetch(
+        `/api/catastro/parcel?rc=${encodeURIComponent(parcelReference)}`,
+      );
+      const body = (await response.json()) as ParcelGeometry & {
+        error?: string;
+      };
+      if (!response.ok) {
+        throw new Error(body.error ?? "");
+      }
+      return body;
+    } catch (error) {
+      lastError = error;
+      if (attempt >= PARCEL_CLIENT_RETRIES) break;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 300 * 2 ** attempt),
+      );
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("");
+}
 
 function getParcelGeometry(reference: string): Promise<ParcelGeometry> {
   const parcelReference = reference.slice(0, 14);
   const existing = parcelRequests.get(parcelReference);
   if (existing) return existing;
 
-  const request = fetch(
-    `/api/catastro/parcel?rc=${encodeURIComponent(parcelReference)}`,
-  ).then(async (response) => {
-    const body = (await response.json()) as ParcelGeometry & { error?: string };
-    if (!response.ok) {
-      throw new Error(body.error ?? "");
-    }
-    return body;
-  }).catch((error: unknown) => {
-    parcelRequests.delete(parcelReference);
-    throw error;
-  });
+  const request = fetchParcelGeometry(parcelReference).catch(
+    (error: unknown) => {
+      parcelRequests.delete(parcelReference);
+      throw error;
+    },
+  );
   parcelRequests.set(parcelReference, request);
   return request;
 }
@@ -196,7 +220,8 @@ export function PropertyApp() {
       }
     }
 
-    void Promise.all([worker(), worker(), worker()]);
+    // Keep concurrency low: Catastro WFS drops bursts from serverless IPs.
+    void Promise.all([worker(), worker()]);
     return () => {
       cancelled = true;
     };
