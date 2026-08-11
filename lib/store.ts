@@ -88,6 +88,54 @@ export function replaceProperties(
   };
 }
 
+export function replaceOwnerImport(
+  current: AppData,
+  owner: Owner,
+  parsed: ParsedExport,
+): AppData {
+  const withoutOwner = {
+    owners: current.owners.filter((item) => item.id !== owner.id),
+    properties: current.properties.filter(
+      (property) => property.ownerId !== owner.id,
+    ),
+  };
+  return mergeOwnerImport(withoutOwner, owner, parsed);
+}
+
+export function removeProperty(current: AppData, propertyId: string): AppData {
+  return {
+    ...current,
+    properties: current.properties.filter(
+      (property) => property.id !== propertyId,
+    ),
+  };
+}
+
+export function removeOwner(current: AppData, ownerId: string): AppData {
+  return {
+    owners: current.owners.filter((owner) => owner.id !== ownerId),
+    properties: current.properties.filter(
+      (property) => property.ownerId !== ownerId,
+    ),
+  };
+}
+
+export function renameOwner(
+  current: AppData,
+  ownerId: string,
+  name: string,
+): AppData {
+  const normalizedName = name.trim();
+  if (!normalizedName) throw new Error("El nombre del propietario es obligatorio.");
+
+  return {
+    ...current,
+    owners: current.owners.map((owner) =>
+      owner.id === ownerId ? { ...owner, name: normalizedName } : owner,
+    ),
+  };
+}
+
 export async function clearAppData(): Promise<void> {
   await set(STORAGE_KEY, EMPTY_DATA);
 }

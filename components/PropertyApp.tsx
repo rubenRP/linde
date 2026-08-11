@@ -24,8 +24,13 @@ import { geocodeMissingProperties } from "@/lib/catastro/geocode";
 import { Link } from "@/i18n/navigation";
 import {
   EMPTY_DATA,
+  clearAppData,
   loadAppData,
   mergeOwnerImport,
+  removeOwner,
+  removeProperty,
+  renameOwner,
+  replaceOwnerImport,
   replaceProperties,
   saveAppData,
 } from "@/lib/store";
@@ -37,7 +42,7 @@ import type {
   Property,
   PropertyNature,
 } from "@/lib/types";
-import { ImportDialog } from "./ImportDialog";
+import { ImportDialog, type ImportMode } from "./ImportDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { OwnerFilter } from "./OwnerFilter";
 import { PropertyPanel } from "./PropertyPanel";
@@ -294,8 +299,15 @@ export function PropertyApp() {
     return next;
   }
 
-  async function handleImport(owner: Owner, parsed: ParsedExport) {
-    const merged = mergeOwnerImport(data, owner, parsed);
+  async function handleImport(
+    owner: Owner,
+    parsed: ParsedExport,
+    mode: ImportMode,
+  ) {
+    const merged =
+      mode === "replace"
+        ? replaceOwnerImport(data, owner, parsed)
+        : mergeOwnerImport(data, owner, parsed);
     setSelectedOwnerIds((current) => new Set([...current, owner.id]));
     await persist(merged);
     const importedProperties = merged.properties.filter(
@@ -313,6 +325,52 @@ export function PropertyApp() {
         }),
       );
     }
+  }
+
+  async function handleRemoveProperty(propertyId: string) {
+    const next = removeProperty(data, propertyId);
+    if (selectedId === propertyId) setSelectedId(null);
+    await persist(next);
+    setStatus(t("propertyRemoved"));
+  }
+
+  async function handleRemoveOwner(ownerId: string) {
+    const owner = data.owners.find((item) => item.id === ownerId);
+    const next = removeOwner(data, ownerId);
+    setSelectedOwnerIds((current) => {
+      const selected = new Set(current);
+      selected.delete(ownerId);
+      return selected;
+    });
+    if (selectedProperty?.ownerId === ownerId) setSelectedId(null);
+    await persist(next);
+    setStatus(
+      owner ? t("ownerRemoved", { name: owner.name }) : t("ownerRemovedFallback"),
+    );
+  }
+
+  async function handleRenameOwner(ownerId: string, name: string) {
+    try {
+      await persist(renameOwner(data, ownerId, name));
+      setStatus(t("ownerRenamed", { name: name.trim() }));
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : t("ownerRenameFailed"),
+      );
+    }
+  }
+
+  async function handleClearAll() {
+    const confirmed = window.confirm(t("confirmClearAll"));
+    if (!confirmed) return;
+    await clearAppData();
+    setData(EMPTY_DATA);
+    setSelectedOwnerIds(new Set());
+    setSelectedId(null);
+    setParcelGeometries({});
+    setParcelFailure(null);
+    setProgress(null);
+    setStatus(t("archiveCleared"));
   }
 
   async function exportPdf() {
@@ -413,6 +471,15 @@ export function PropertyApp() {
               {t("exportPdf")}
             </button>
           )}
+          {(data.owners.length > 0 || data.properties.length > 0) && (
+            <button
+              className="secondary-button secondary-button--danger"
+              onClick={handleClearAll}
+              type="button"
+            >
+              {t("clearArchive")}
+            </button>
+          )}
           <button
             className="primary-button"
             onClick={() => setImportOpen(true)}
@@ -445,6 +512,8 @@ export function PropertyApp() {
           {data.owners.length > 0 && (
             <div className="filters">
               <OwnerFilter
+                onRemove={handleRemoveOwner}
+                onRename={handleRenameOwner}
                 onToggle={toggleOwner}
                 owners={data.owners}
                 selectedOwnerIds={selectedOwnerIds}
@@ -598,6 +667,7 @@ export function PropertyApp() {
           {selectedProperty && (
             <PropertyPanel
               onClose={() => setSelectedId(null)}
+              onRemove={handleRemoveProperty}
               owner={ownersById.get(selectedProperty.ownerId)}
               parcel={selectedParcel}
               parcelError={selectedParcelError}

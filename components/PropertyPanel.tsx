@@ -6,6 +6,7 @@ import {
   MapPin,
   Pentagon,
   Ruler,
+  Trash2,
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +20,7 @@ type PropertyPanelProps = {
   parcelLoading: boolean;
   parcelError: string | null;
   onClose: () => void;
+  onRemove: (propertyId: string) => void;
 };
 
 function formatArea(value: number | null, formatter: Intl.NumberFormat) {
@@ -55,6 +57,7 @@ export function PropertyPanel({
   parcelLoading,
   parcelError,
   onClose,
+  onRemove,
 }: PropertyPanelProps) {
   const locale = useLocale();
   const t = useTranslations("panel");
@@ -202,6 +205,18 @@ export function PropertyPanel({
         {t("openCadastre")}
         <ExternalLink aria-hidden size={16} />
       </a>
+
+      <button
+        className="danger-text-button"
+        onClick={() => {
+          const confirmed = window.confirm(t("confirmRemove"));
+          if (confirmed) onRemove(property.id);
+        }}
+        type="button"
+      >
+        <Trash2 aria-hidden size={15} />
+        {t("remove")}
+      </button>
     </aside>
   );
 }

@@ -104,7 +104,19 @@
     "pdfReady": "PDF with {count} properties is ready to save.",
     "pdfError": "The PDF could not be generated. Please try again.",
     "nothingToExport": "No properties match the current filters",
-    "exportCount": "Export {count} properties to PDF"
+    "exportCount": "Export {count} properties to PDF",
+    "clearArchive": "Clear archive",
+    "confirmClearAll": "Remove every owner and property from this browser? This cannot be undone.",
+    "archiveCleared": "Archive cleared.",
+    "propertyRemoved": "Property removed from the archive.",
+    "ownerRemoved": "{name} and their properties were removed.",
+    "ownerRemovedFallback": "Owner removed.",
+    "ownerRenamed": "Owner renamed to {name}.",
+    "ownerRenameFailed": "The owner could not be renamed.",
+    "manageOwner": "Manage {name}",
+    "renameOwner": "Rename",
+    "removeOwner": "Remove owner",
+    "confirmRemoveOwner": "Remove {name} and all of their properties from this archive?"
   },
   "import": {
     "fileRequired": "Select a .xlsx file from the Spanish Cadastre.",
@@ -117,6 +129,12 @@
     "newOwner": "+ New owner",
     "name": "Name",
     "namePlaceholder": "Grandmother, Mother, Alex…",
+    "modeLegend": "How to update this owner",
+    "modeMerge": "Add or update",
+    "modeMergeHelp": "Keep existing properties and refresh matching references.",
+    "modeReplace": "Replace list",
+    "modeReplaceHelp": "Remove this owner's current properties, then import the new file.",
+    "confirmReplace": "Replace all properties for {name} with this file?",
     "selectFile": "Select the property list",
     "fileHelp": "Spreadsheet exported from the Spanish Cadastre website",
     "locating": "Locating properties",
@@ -143,7 +161,9 @@
     "buildingValue": "Building value",
     "cadastreValue": "Assessed value",
     "sourceTaxId": "Tax ID in source file",
-    "openCadastre": "Open on the Cadastre website"
+    "openCadastre": "Open on the Cadastre website",
+    "remove": "Remove from archive",
+    "confirmRemove": "Remove this property from your archive?"
   },
   "map": {
     "cadastreAttribution": "Map © Dirección General del Catastro"

@@ -104,7 +104,19 @@
     "pdfReady": "PDF con {count} fincas listo para guardar.",
     "pdfError": "No se pudo generar el PDF. Inténtalo de nuevo.",
     "nothingToExport": "No hay fincas que exportar con estos filtros",
-    "exportCount": "Exportar {count} fincas en PDF"
+    "exportCount": "Exportar {count} fincas en PDF",
+    "clearArchive": "Vaciar archivo",
+    "confirmClearAll": "¿Eliminar todos los propietarios y fincas de este navegador? Esta acción no se puede deshacer.",
+    "archiveCleared": "Archivo vaciado.",
+    "propertyRemoved": "Finca eliminada del archivo.",
+    "ownerRemoved": "Se eliminó a {name} y sus fincas.",
+    "ownerRemovedFallback": "Propietario eliminado.",
+    "ownerRenamed": "Propietario renombrado a {name}.",
+    "ownerRenameFailed": "No se pudo renombrar al propietario.",
+    "manageOwner": "Gestionar a {name}",
+    "renameOwner": "Renombrar",
+    "removeOwner": "Eliminar propietario",
+    "confirmRemoveOwner": "¿Eliminar a {name} y todas sus fincas de este archivo?"
   },
   "import": {
     "fileRequired": "Selecciona un archivo .xlsx del Catastro.",
@@ -117,6 +129,12 @@
     "newOwner": "+ Nuevo propietario",
     "name": "Nombre",
     "namePlaceholder": "Abuela, Madre, Rubén…",
+    "modeLegend": "Cómo actualizar este propietario",
+    "modeMerge": "Añadir o actualizar",
+    "modeMergeHelp": "Conserva las fincas actuales y actualiza las referencias coincidentes.",
+    "modeReplace": "Sustituir listado",
+    "modeReplaceHelp": "Borra las fincas actuales de este propietario e importa el archivo nuevo.",
+    "confirmReplace": "¿Sustituir todas las fincas de {name} por este archivo?",
     "selectFile": "Selecciona el listado de inmuebles",
     "fileHelp": "Archivo Excel exportado desde la Sede del Catastro",
     "locating": "Localizando fincas",
@@ -143,7 +161,9 @@
     "buildingValue": "Valor construcción",
     "cadastreValue": "Valor catastral",
     "sourceTaxId": "NIF del archivo",
-    "openCadastre": "Abrir en la Sede del Catastro"
+    "openCadastre": "Abrir en la Sede del Catastro",
+    "remove": "Quitar del archivo",
+    "confirmRemove": "¿Quitar esta finca de tu archivo?"
   },
   "map": {
     "cadastreAttribution": "Cartografía © Dirección General del Catastro"

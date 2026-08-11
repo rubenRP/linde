@@ -8,12 +8,18 @@ import { parseCatastroExport } from "@/lib/catastro/parseExport";
 import { createOwner } from "@/lib/store";
 import type { Owner, ParsedExport } from "@/lib/types";
 
+export type ImportMode = "merge" | "replace";
+
 type ImportDialogProps = {
   open: boolean;
   owners: Owner[];
   progress: { completed: number; total: number } | null;
   onClose: () => void;
-  onImport: (owner: Owner, parsed: ParsedExport) => Promise<void>;
+  onImport: (
+    owner: Owner,
+    parsed: ParsedExport,
+    mode: ImportMode,
+  ) => Promise<void>;
 };
 
 export function ImportDialog({
@@ -29,11 +35,14 @@ export function ImportDialog({
     owners.length > 0 ? owners[0].id : "new",
   );
   const [ownerName, setOwnerName] = useState("");
+  const [importMode, setImportMode] = useState<ImportMode>("merge");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
+
+  const existingOwnerSelected = ownerChoice !== "new";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,9 +63,18 @@ export function ImportDialog({
       if (parsed.properties.length === 0) {
         throw new Error(t("emptyFile"));
       }
-      await onImport(owner, parsed);
+      const mode =
+        ownerChoice === "new" || importMode === "merge" ? "merge" : "replace";
+      if (mode === "replace") {
+        const confirmed = window.confirm(
+          t("confirmReplace", { name: owner.name }),
+        );
+        if (!confirmed) return;
+      }
+      await onImport(owner, parsed, mode);
       setFile(null);
       setOwnerName("");
+      setImportMode("merge");
       onClose();
     } catch (caught) {
       setError(
@@ -96,7 +114,10 @@ export function ImportDialog({
             <span>{t("owner")}</span>
             <select
               disabled={busy}
-              onChange={(event) => setOwnerChoice(event.target.value)}
+              onChange={(event) => {
+                setOwnerChoice(event.target.value);
+                setImportMode("merge");
+              }}
               value={ownerChoice}
             >
               {owners.map((owner) => (
@@ -119,6 +140,38 @@ export function ImportDialog({
                 value={ownerName}
               />
             </label>
+          )}
+
+          {existingOwnerSelected && (
+            <fieldset className="import-mode" disabled={busy}>
+              <legend>{t("modeLegend")}</legend>
+              <label>
+                <input
+                  checked={importMode === "merge"}
+                  name="import-mode"
+                  onChange={() => setImportMode("merge")}
+                  type="radio"
+                  value="merge"
+                />
+                <span>
+                  <strong>{t("modeMerge")}</strong>
+                  <small>{t("modeMergeHelp")}</small>
+                </span>
+              </label>
+              <label>
+                <input
+                  checked={importMode === "replace"}
+                  name="import-mode"
+                  onChange={() => setImportMode("replace")}
+                  type="radio"
+                  value="replace"
+                />
+                <span>
+                  <strong>{t("modeReplace")}</strong>
+                  <small>{t("modeReplaceHelp")}</small>
+                </span>
+              </label>
+            </fieldset>
           )}
 
           <label className="file-drop">
