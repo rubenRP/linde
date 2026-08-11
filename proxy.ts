@@ -17,14 +17,16 @@ function contentSecurityPolicy(nonce: string) {
     "default-src 'self'",
     // With 'strict-dynamic', host allowlists are ignored: every Next.js script
     // must carry this nonce. That only works on dynamically rendered pages.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${
+    // 'wasm-unsafe-eval' is required for @react-pdf/renderer (Yoga WASM).
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${
       isDevelopment ? " 'unsafe-eval'" : ""
     }`,
     // Leaflet and our own CSS inject inline styles; keep styles permissive.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${TILE_HOSTS}`,
     "font-src 'self'",
-    `connect-src 'self'${isDevelopment ? " ws: http://localhost:*" : ""}`,
+    // data: lets react-pdf fetch its embedded WASM module.
+    `connect-src 'self' data:${isDevelopment ? " ws: http://localhost:*" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
