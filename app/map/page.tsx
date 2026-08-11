@@ -8,6 +8,6 @@ export const metadata: Metadata = {
     "Importa tus listados del Catastro y consulta cada finca sobre el mapa.",
 };
 
-export default function MapaPage() {
+export default function MapPage() {
   return <PropertyApp />;
 }

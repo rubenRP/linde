@@ -12,7 +12,7 @@ grouped by owner and with per-owner subtotals.
 The interface is in Spanish, matching the source data.
 
 - Landing page: `/`
-- Application: `/mapa`
+- Application: `/map`
 
 ## Privacy
 
@@ -71,15 +71,17 @@ and any `.xlsx` file are excluded from git) and import it from the UI.
 4. Deploy.
 
 Security headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`,
-`Permissions-Policy`, `X-Frame-Options`) are defined in [`next.config.ts`](next.config.ts),
-and the nonce-based Content Security Policy lives in [`middleware.ts`](middleware.ts).
+`Permissions-Policy`, `X-Frame-Options`) are defined in [`next.config.ts`](next.config.ts).
+The nonce-based Content Security Policy is set in [`proxy.ts`](proxy.ts). Pages render
+dynamically so Next.js can stamp that nonce onto its scripts; without that, production
+CSP would block the app.
 
 ## Architecture
 
 ```
 app/
   page.tsx                    landing page
-  mapa/page.tsx               application
+  map/page.tsx                application
   api/catastro/coords/        coordinate proxy
   api/catastro/parcel/        parcel geometry proxy
 components/                   map, detail panel, importer, filters

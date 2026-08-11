@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -26,9 +27,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Nonce-based CSP requires a fresh render per request so Next.js can stamp
+  // the proxy-generated nonce onto framework scripts.
+  await connection();
+
   return (
     <html lang="es">
       <body>{children}</body>

@@ -10,13 +10,16 @@ function contentSecurityPolicy(nonce: string) {
 
   return [
     "default-src 'self'",
+    // With 'strict-dynamic', host allowlists are ignored: every Next.js script
+    // must carry this nonce. That only works on dynamically rendered pages.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${
       isDevelopment ? " 'unsafe-eval'" : ""
     }`,
+    // Leaflet and our own CSS inject inline styles; keep styles permissive.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${TILE_HOSTS}`,
     "font-src 'self'",
-    `connect-src 'self'${isDevelopment ? " ws:" : ""}`,
+    `connect-src 'self'${isDevelopment ? " ws: http://localhost:*" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -25,24 +28,25 @@ function contentSecurityPolicy(nonce: string) {
   ].join("; ");
 }
 
-export function middleware(request: NextRequest) {
-  const nonce = crypto.randomUUID().replaceAll("-", "");
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = contentSecurityPolicy(nonce);
 
-  // Next.js reads the nonce from the request policy to tag its own scripts.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy", policy);
+  requestHeaders.set("Content-Security-Policy", policy);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
-  response.headers.set("content-security-policy", policy);
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

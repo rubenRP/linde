@@ -68,7 +68,7 @@ export default function LandingPage() {
           >
             Sede del Catastro
           </a>
-          <Link className="nav-cta" href="/mapa">
+          <Link className="nav-cta" href="/map">
             Abrir la app
           </Link>
         </nav>
@@ -87,7 +87,7 @@ export default function LandingPage() {
             cuánto mide y qué valor tiene.
           </p>
           <div className="hero__actions">
-            <Link className="primary-button" href="/mapa">
+            <Link className="primary-button" href="/map">
               Empezar con mi Excel
               <ArrowRight aria-hidden size={18} />
             </Link>
@@ -170,7 +170,7 @@ export default function LandingPage() {
 
       <section className="closing">
         <h2>Abre el mapa y prueba con un listado</h2>
-        <Link className="primary-button" href="/mapa">
+        <Link className="primary-button" href="/map">
           Ir al mapa
           <ArrowRight aria-hidden size={18} />
         </Link>
