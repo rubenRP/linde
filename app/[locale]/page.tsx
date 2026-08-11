@@ -12,6 +12,7 @@ import {
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { Logo } from "@/components/Logo";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
@@ -38,7 +39,7 @@ export default async function LandingPage({ params }: Props) {
     <main className="landing">
       <header className="landing-nav">
         <span className="landing-brand">
-          <span className="brand-mark">L</span>
+          <Logo className="brand-mark" />
           Linde
         </span>
         <nav>

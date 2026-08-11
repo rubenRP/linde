@@ -513,14 +513,9 @@ a:focus-visible {
 }
 
 .brand-mark {
-  align-items: center;
-  background: var(--clay);
-  color: white;
-  display: flex;
-  font-size: 22px;
-  font-weight: 800;
+  display: block;
+  flex: none;
   height: 38px;
-  justify-content: center;
   transform: rotate(-2deg);
   width: 38px;
 }

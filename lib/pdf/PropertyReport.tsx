@@ -1,7 +1,12 @@
 import {
+  Circle,
   Document,
+  G,
   Page,
+  Path,
+  Rect,
   StyleSheet,
+  Svg,
   Text,
   View,
   pdf,
@@ -65,17 +70,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   brandRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  brandMark: {
-    backgroundColor: COLORS.clay,
-    borderRadius: 3,
-    color: "#FFFFFF",
-    fontFamily: "Helvetica-Bold",
-    fontSize: 13,
-    height: 22,
-    paddingTop: 5,
-    textAlign: "center",
-    width: 22,
-  },
+  brandMark: { height: 22, width: 22 },
   brandName: { fontFamily: "Helvetica-Bold", fontSize: 15, letterSpacing: -0.4 },
   brandTag: { color: COLORS.muted, fontSize: 7, letterSpacing: 1.1 },
   mastheadMeta: { textAlign: "right" },
@@ -350,7 +345,24 @@ export function PropertyReport({
 
         <View style={styles.masthead}>
           <View style={styles.brandRow}>
-            <Text style={styles.brandMark}>L</Text>
+            <Svg style={styles.brandMark} viewBox="0 0 512 512">
+              <Rect width="512" height="512" rx="104" fill={COLORS.clay} />
+              <Path
+                d="M170 112h104v214h136v88H170z"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="34"
+                strokeLinejoin="round"
+              />
+              <G fill={COLORS.clay}>
+                <Circle cx="170" cy="112" r="9" />
+                <Circle cx="274" cy="112" r="9" />
+                <Circle cx="274" cy="326" r="9" />
+                <Circle cx="410" cy="326" r="9" />
+                <Circle cx="410" cy="414" r="9" />
+                <Circle cx="170" cy="414" r="9" />
+              </G>
+            </Svg>
             <View>
               <Text style={styles.brandName}>Linde</Text>
               <Text style={styles.brandTag}>{t("pdf.archive")}</Text>

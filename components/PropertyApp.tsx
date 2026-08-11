@@ -44,6 +44,7 @@ import type {
 } from "@/lib/types";
 import { ImportDialog, type ImportMode } from "./ImportDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { Logo } from "./Logo";
 import { OwnerFilter } from "./OwnerFilter";
 import { PropertyPanel } from "./PropertyPanel";
 
@@ -420,7 +421,7 @@ export function PropertyApp() {
   if (!loaded) {
     return (
       <main className="boot-screen">
-        <div className="brand-mark">L</div>
+        <Logo className="brand-mark" />
         <span>Linde</span>
         <LoaderCircle className="spin" size={18} />
       </main>
@@ -431,7 +432,7 @@ export function PropertyApp() {
     <main className="app-shell">
       <header className="app-header">
         <Link className="brand" href="/">
-          <div className="brand-mark">L</div>
+          <Logo className="brand-mark" />
           <div>
             <strong>Linde</strong>
             <span>{t("archive")}</span>

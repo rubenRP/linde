@@ -1,6 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Linde">
-  <rect width="512" height="512" fill="#d85a38"/>
-  <g transform="rotate(-2 256 256)" fill="#ffffff">
-    <path d="M170 118h98v248h156v90H170z"/>
+  <rect width="512" height="512" rx="104" fill="#d85a38"/>
+  <path d="M10 196h136M352 10v136" stroke="#ffffff" stroke-opacity=".45" stroke-width="16" stroke-linecap="round" stroke-dasharray="2 38"/>
+  <g transform="rotate(-2 256 256)">
+    <path d="M170 112h104v214h136v88H170z" fill="none" stroke="#ffffff" stroke-width="34" stroke-linejoin="round"/>
+    <g fill="#d85a38">
+      <circle cx="170" cy="112" r="9"/>
+      <circle cx="274" cy="112" r="9"/>
+      <circle cx="274" cy="326" r="9"/>
+      <circle cx="410" cy="326" r="9"/>
+      <circle cx="410" cy="414" r="9"/>
+      <circle cx="170" cy="414" r="9"/>
+    </g>
   </g>
 </svg>
