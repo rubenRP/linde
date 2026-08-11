@@ -1,3 +1,5 @@
+<img alt="Linde" height="88" src="public/icon-192.png" width="88" />
+
 # Linde
 
 Your Spanish Catastro properties, placed on a map and grouped by owner.
