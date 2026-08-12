@@ -2,6 +2,7 @@
 
 import {
   ExternalLink,
+  Landmark,
   LoaderCircle,
   MapPin,
   Pentagon,
@@ -11,7 +12,13 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { Owner, ParcelGeometry, Property } from "@/lib/types";
+import { getPlanningLinks } from "@/lib/planning/links";
+import type {
+  OfficialEvent,
+  Owner,
+  ParcelGeometry,
+  Property,
+} from "@/lib/types";
 
 type PropertyPanelProps = {
   property: Property;
@@ -19,6 +26,8 @@ type PropertyPanelProps = {
   parcel?: ParcelGeometry;
   parcelLoading: boolean;
   parcelError: string | null;
+  officialEvents: OfficialEvent[];
+  officialEnvironmentEnabled: boolean;
   onClose: () => void;
   onRemove: (propertyId: string) => void;
 };
@@ -56,6 +65,8 @@ export function PropertyPanel({
   parcel,
   parcelLoading,
   parcelError,
+  officialEvents,
+  officialEnvironmentEnabled,
   onClose,
   onRemove,
 }: PropertyPanelProps) {
@@ -79,6 +90,7 @@ export function PropertyPanel({
   const rc1 = property.referenciaCatastral.slice(0, 7);
   const rc2 = property.referenciaCatastral.slice(7, 14);
   const catastroUrl = `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?RC1=${rc1}&RC2=${rc2}`;
+  const planningLinks = getPlanningLinks(property.provincia);
 
   return (
     <aside className="property-panel" aria-label={t("aria")}>
@@ -104,6 +116,12 @@ export function PropertyPanel({
         <MapPin aria-hidden size={16} />
         {property.direccion}
       </p>
+      {property.municipio && (
+        <p className="property-panel__place">
+          {property.municipio}
+          {property.provincia ? ` · ${property.provincia}` : ""}
+        </p>
+      )}
 
       <div className="property-panel__measure">
         <Ruler aria-hidden size={18} />
@@ -169,6 +187,40 @@ export function PropertyPanel({
           </>
         )}
       </section>
+
+      {(officialEnvironmentEnabled || planningLinks.length > 0) && (
+        <section className="official-property-events">
+          <div className="official-property-events__heading">
+            <Landmark aria-hidden size={16} />
+            <strong>{t("officialEnvironment")}</strong>
+            {officialEvents.length > 0 && <span>{officialEvents.length}</span>}
+          </div>
+          {officialEnvironmentEnabled && officialEvents.length === 0 && (
+            <p>{t("noOfficialEvents")}</p>
+          )}
+          {officialEvents.map((event) => (
+            <a href={event.url} key={event.id} rel="noreferrer" target="_blank">
+              <span>{t(`eventCategory.${event.category}`)}</span>
+              <strong>{event.title}</strong>
+              <small>{event.date.replace(/(\d{4})(\d{2})(\d{2})/, "$3/$2/$1")}</small>
+            </a>
+          ))}
+          {planningLinks.map((link) => (
+            <a
+              className="official-property-events__planning"
+              href={link.url}
+              key={link.url}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <span>{t("planningViewer")}</span>
+              <strong>{link.label}</strong>
+              <ExternalLink aria-hidden size={14} />
+            </a>
+          ))}
+          <p className="official-property-events__note">{t("impactDisclaimer")}</p>
+        </section>
+      )}
 
       <dl className="property-panel__details">
         <DetailRow

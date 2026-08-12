@@ -116,7 +116,18 @@
     "manageOwner": "Gestionar a {name}",
     "renameOwner": "Renombrar",
     "removeOwner": "Eliminar propietario",
-    "confirmRemoveOwner": "¿Eliminar a {name} y todas sus fincas de este archivo?"
+    "confirmRemoveOwner": "¿Eliminar a {name} y todas sus fincas de este archivo?",
+    "officialEnvironment": "Entorno oficial",
+    "officialPrivacy": "Consulta el BOE enviando solo los municipios, nunca propietarios, NIF ni referencias.",
+    "officialEnable": "Consultar {count, plural, one {# municipio} other {# municipios}}",
+    "officialDisable": "Desactivar",
+    "officialLoading": "Consultando los últimos 30 días…",
+    "officialResults": "{count, plural, =0 {Sin avisos recientes} one {# aviso reciente} other {# avisos recientes}}",
+    "officialLoadError": "No se pudo consultar el entorno oficial.",
+    "officialNeedsMunicipality": "Sitúa una finca para identificar su municipio",
+    "affectedOnly": "Mostrar solo fincas con avisos",
+    "officialAffected": "Hay publicaciones oficiales recientes para este municipio",
+    "officialBadge": "Aviso"
   },
   "import": {
     "fileRequired": "Selecciona un archivo .xlsx del Catastro.",
@@ -163,10 +174,20 @@
     "sourceTaxId": "NIF del archivo",
     "openCadastre": "Abrir en la Sede del Catastro",
     "remove": "Quitar del archivo",
-    "confirmRemove": "¿Quitar esta finca de tu archivo?"
+    "confirmRemove": "¿Quitar esta finca de tu archivo?",
+    "officialEnvironment": "Entorno oficial",
+    "noOfficialEvents": "No se han encontrado publicaciones relacionadas en los últimos 30 días.",
+    "planningViewer": "Visor oficial de planeamiento",
+    "impactDisclaimer": "Señal informativa. No determina una afección jurídica ni una variación del valor de mercado.",
+    "eventCategory": {
+      "expropiacion": "Expropiación u ocupación",
+      "planeamiento": "Planeamiento",
+      "otro_oficial": "Acto patrimonial"
+    }
   },
   "map": {
-    "cadastreAttribution": "Cartografía © Dirección General del Catastro"
+    "cadastreAttribution": "Cartografía © Dirección General del Catastro",
+    "officialNotice": "Aviso oficial reciente"
   },
   "pdf": {
     "subject": "Listado de inmuebles del Catastro",

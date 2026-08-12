@@ -2,6 +2,7 @@
 
 import { get, set } from "idb-keyval";
 
+import { extractAdministrativeArea } from "./catastro/location.ts";
 import type { AppData, Owner, ParsedExport, Property } from "./types.ts";
 
 const STORAGE_KEY = "catastro-properties-v1";
@@ -25,7 +26,17 @@ export async function loadAppData(): Promise<AppData> {
   if (!stored || !Array.isArray(stored.owners) || !Array.isArray(stored.properties)) {
     return EMPTY_DATA;
   }
-  return stored;
+  return {
+    ...stored,
+    properties: stored.properties.map((property) => {
+      const area = extractAdministrativeArea(property.direccion);
+      return {
+        ...property,
+        municipio: area.municipio ?? property.municipio,
+        provincia: area.provincia ?? property.provincia,
+      };
+    }),
+  };
 }
 
 export async function saveAppData(data: AppData): Promise<void> {
@@ -64,6 +75,8 @@ export function mergeOwnerImport(
       ownerId: owner.id,
       lat: existing?.lat ?? null,
       lng: existing?.lng ?? null,
+      municipio: existing?.municipio,
+      provincia: existing?.provincia,
       locationError: existing?.locationError,
     };
     existingById.set(id, property);

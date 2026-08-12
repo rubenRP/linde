@@ -13,6 +13,8 @@ export type Property = {
   nature: PropertyNature;
   referenciaCatastral: string;
   direccion: string;
+  municipio?: string;
+  provincia?: string;
   derechoPct: number;
   superficieConstruidaM2: number | null;
   superficieParcelaM2: number | null;
@@ -23,6 +25,21 @@ export type Property = {
   lat: number | null;
   lng: number | null;
   locationError?: string;
+};
+
+export type OfficialEventCategory =
+  | "expropiacion"
+  | "planeamiento"
+  | "otro_oficial";
+
+export type OfficialEvent = {
+  id: string;
+  date: string;
+  title: string;
+  url: string;
+  category: OfficialEventCategory;
+  matchedMunicipalities: string[];
+  snippet: string;
 };
 
 export type ParcelGeometry = {

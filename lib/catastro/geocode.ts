@@ -1,9 +1,11 @@
 import type { Property } from "@/lib/types";
+import { extractAdministrativeArea } from "./location";
 
 type GeocodeResult = {
   referenciaCatastral: string;
   lat?: number;
   lng?: number;
+  address?: string;
   error?: string;
 };
 
@@ -28,6 +30,7 @@ async function resolveReference(
     const body = (await response.json()) as {
       lat?: number;
       lng?: number;
+      address?: string;
       error?: string;
     };
 
@@ -42,6 +45,7 @@ async function resolveReference(
       referenciaCatastral,
       lat: body.lat,
       lng: body.lng,
+      address: body.address,
     };
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -84,10 +88,13 @@ export async function geocodeMissingProperties(
   return properties.map((property) => {
     const result = results.get(property.referenciaCatastral);
     if (!result) return property;
+    const area = extractAdministrativeArea(result.address ?? property.direccion);
     return {
       ...property,
       lat: result.lat ?? null,
       lng: result.lng ?? null,
+      municipio: area.municipio ?? property.municipio,
+      provincia: area.provincia ?? property.provincia,
       locationError: result.error,
     };
   });

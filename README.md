@@ -27,9 +27,12 @@ This is the starting point of the design: **personal data never leaves the brows
 - Properties are stored in IndexedDB, on the user's own machine.
 - There is no database, no accounts and no analytics. The only cookie stores the
   selected interface language.
-- The only thing that reaches the server is the **cadastral reference**, which two API
-  routes forward to the public Cadastre services to resolve coordinates and geometry.
-  References are not logged or linked to any person.
+- Locating and drawing a property sends only its **cadastral reference** to two API
+  routes, which forward it to the public Cadastre services. References are not logged
+  or linked to any person.
+- The optional **official environment** check sends municipality names and a date range
+  to Linde's BOE proxy. It never sends owner names, tax IDs, cadastral references,
+  coordinates, or parcel geometry. Results stay in memory for the current session.
 - The repository contains no real export. Tests generate a synthetic workbook using the
   placeholder Spanish tax ID `00000000T`.
 
@@ -44,6 +47,19 @@ This is the starting point of the design: **personal data never leaves the brows
 Both API routes validate the cadastral reference against a regular expression before
 building the upstream request, so the deployment cannot be used as a generic proxy, and
 they apply a per-IP request limit.
+
+## Official environment (opt-in)
+
+From the map, users can explicitly check the latest 30 days of the official Spanish
+gazette (BOE) for publications that mention their property municipalities and terms
+related to expropriation, planning, public occupation, disposal, or boundaries. Matches
+link back to the official publication. Selected regions also expose a direct link to
+their official planning viewer.
+
+This is an informational signal, not legal advice or a market valuation. A municipality
+match does not prove that a specific parcel is legally affected. Spain has no single
+national planning WFS, so the MVP uses BOE publications and a small curated list of
+regional official viewers.
 
 ## Development
 

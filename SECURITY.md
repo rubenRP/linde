@@ -2,10 +2,14 @@
 
 ## Scope
 
-Linde stores no data on the server. Cadastre spreadsheets are processed in the browser
-and properties are persisted to IndexedDB on the user's own machine. The server exposes
-only two read-only routes that forward cadastral references to the public Spanish
-Cadastre services.
+Linde stores no portfolio data on the server. Cadastre spreadsheets are processed in
+the browser and properties are persisted to IndexedDB on the user's own machine. Two
+read-only routes forward cadastral references to the public Spanish Cadastre services.
+
+The optional official-environment route is opt-in. It receives municipality names and
+a date range, then filters public BOE summaries. It does not receive owner names, tax
+IDs, cadastral references, coordinates, or parcel geometry. BOE summaries may be cached
+briefly in instance memory; requests and matches are not persisted.
 
 ## Reporting a vulnerability
 
@@ -23,3 +27,6 @@ tab. Please do not include real cadastral data or Spanish tax IDs in the report.
   instance memory, so on serverless platforms it throttles bursts rather than enforcing
   a global quota. Add your provider's protections as well (Vercel Firewall, for
   example).
+- `/api/boe/entorno` validates municipality and date limits, applies the same burst
+  rate limit, and contacts only the fixed BOE Open Data endpoint. Keep those limits in
+  place to prevent bulk harvesting through a public deployment.

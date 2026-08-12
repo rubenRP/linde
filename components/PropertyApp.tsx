@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
+  Bell,
   Building2,
   FileDown,
   LoaderCircle,
@@ -11,6 +12,7 @@ import {
   MapPinned,
   Plus,
   Search,
+  ShieldCheck,
   Trees,
 } from "lucide-react";
 import {
@@ -36,6 +38,7 @@ import {
 } from "@/lib/store";
 import type {
   AppData,
+  OfficialEvent,
   Owner,
   ParcelGeometry,
   ParsedExport,
@@ -145,6 +148,12 @@ export function PropertyApp() {
   } | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [officialEnvironmentEnabled, setOfficialEnvironmentEnabled] =
+    useState(false);
+  const [officialEvents, setOfficialEvents] = useState<OfficialEvent[]>([]);
+  const [officialLoading, setOfficialLoading] = useState(false);
+  const [officialError, setOfficialError] = useState<string | null>(null);
+  const [affectedOnly, setAffectedOnly] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -168,15 +177,28 @@ export function PropertyApp() {
       ),
     ),
   ].sort((a, b) => a.localeCompare(b, "es"));
+  const municipalities = [
+    ...new Set(
+      data.properties.flatMap((property) =>
+        property.municipio ? [property.municipio] : [],
+      ),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "es"));
+  const affectedMunicipalities = new Set(
+    officialEvents.flatMap((event) => event.matchedMunicipalities),
+  );
   const filteredProperties = data.properties.filter((property) => {
     const searchable =
-      `${property.direccion} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
+      `${property.direccion} ${property.municipio ?? ""} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
         "es",
       );
     return (
       selectedOwnerIds.has(property.ownerId) &&
       (nature === "todos" || property.nature === nature) &&
       (usage === "todos" || property.uso === usage) &&
+      (!affectedOnly ||
+        (property.municipio != null &&
+          affectedMunicipalities.has(property.municipio))) &&
       (!deferredSearch || searchable.includes(deferredSearch))
     );
   });
@@ -418,6 +440,48 @@ export function PropertyApp() {
     await resolveLocations(data, missing);
   }
 
+  async function enableOfficialEnvironment() {
+    if (officialLoading || municipalities.length === 0) return;
+    setOfficialEnvironmentEnabled(true);
+    setOfficialLoading(true);
+    setOfficialError(null);
+    const to = new Date();
+    const from = new Date(to.getTime() - 29 * 86_400_000);
+    const dateValue = (date: Date) =>
+      date.toISOString().slice(0, 10).replaceAll("-", "");
+
+    try {
+      const response = await fetch("/api/boe/entorno", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          municipalities,
+          from: dateValue(from),
+          to: dateValue(to),
+        }),
+      });
+      const body = (await response.json()) as {
+        events?: OfficialEvent[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(body.error ?? t("officialLoadError"));
+      setOfficialEvents(body.events ?? []);
+    } catch (error) {
+      setOfficialError(
+        error instanceof Error ? error.message : t("officialLoadError"),
+      );
+    } finally {
+      setOfficialLoading(false);
+    }
+  }
+
+  function disableOfficialEnvironment() {
+    setOfficialEnvironmentEnabled(false);
+    setOfficialEvents([]);
+    setOfficialError(null);
+    setAffectedOnly(false);
+  }
+
   if (!loaded) {
     return (
       <main className="boot-screen">
@@ -559,6 +623,63 @@ export function PropertyApp() {
                   </select>
                 </label>
               </div>
+
+              <section className="official-environment">
+                <div className="official-environment__copy">
+                  <ShieldCheck aria-hidden size={16} />
+                  <div>
+                    <strong>{t("officialEnvironment")}</strong>
+                    <span>{t("officialPrivacy")}</span>
+                  </div>
+                </div>
+                {officialEnvironmentEnabled ? (
+                  <>
+                    <div className="official-environment__status">
+                      {officialLoading ? (
+                        <LoaderCircle aria-hidden className="spin" size={15} />
+                      ) : (
+                        <Bell aria-hidden size={15} />
+                      )}
+                      <span>
+                        {officialLoading
+                          ? t("officialLoading")
+                          : t("officialResults", {
+                              count: officialEvents.length,
+                            })}
+                      </span>
+                      <button onClick={disableOfficialEnvironment} type="button">
+                        {t("officialDisable")}
+                      </button>
+                    </div>
+                    {officialEvents.length > 0 && (
+                      <label className="official-environment__filter">
+                        <input
+                          checked={affectedOnly}
+                          onChange={(event) =>
+                            startTransition(() =>
+                              setAffectedOnly(event.target.checked),
+                            )
+                          }
+                          type="checkbox"
+                        />
+                        {t("affectedOnly")}
+                      </label>
+                    )}
+                    {officialError && <p>{officialError}</p>}
+                  </>
+                ) : (
+                  <button
+                    className="official-environment__enable"
+                    disabled={municipalities.length === 0}
+                    onClick={enableOfficialEnvironment}
+                    type="button"
+                  >
+                    {municipalities.length === 0
+                      ? t("officialNeedsMunicipality")
+                      : t("officialEnable", { count: municipalities.length })}
+                  </button>
+                )}
+              </section>
             </div>
           )}
 
@@ -639,9 +760,21 @@ export function PropertyApp() {
                         />
                         {owner?.name}
                         {property.lat == null && ` · ${t("unlocated")}`}
+                        {property.municipio &&
+                          ` · ${property.municipio}`}
                       </small>
                     </span>
                     <span className="property-row__value">
+                      {property.municipio &&
+                        affectedMunicipalities.has(property.municipio) && (
+                          <span
+                            className="property-row__official"
+                            title={t("officialAffected")}
+                          >
+                            <Bell aria-hidden size={13} />
+                            {t("officialBadge")}
+                          </span>
+                        )}
                       {property.valorCatastral == null
                         ? "—"
                         : currency.format(property.valorCatastral)}
@@ -660,6 +793,7 @@ export function PropertyApp() {
             parcelGeometries={parcelGeometries}
             properties={filteredProperties}
             selectedId={selectedId}
+            affectedMunicipalities={affectedMunicipalities}
           />
           <div className="map-caption">
             <span>{t("location")}</span>
@@ -674,6 +808,14 @@ export function PropertyApp() {
               parcelError={selectedParcelError}
               parcelLoading={!selectedParcel && !selectedParcelError}
               property={selectedProperty}
+              officialEnvironmentEnabled={officialEnvironmentEnabled}
+              officialEvents={officialEvents.filter((event) =>
+                selectedProperty.municipio
+                  ? event.matchedMunicipalities.includes(
+                      selectedProperty.municipio,
+                    )
+                  : false,
+              )}
             />
           )}
         </section>

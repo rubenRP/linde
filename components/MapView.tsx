@@ -22,6 +22,7 @@ type MapViewProps = {
   parcelGeometries: Record<string, ParcelGeometry>;
   selectedId: string | null;
   onSelect: (propertyId: string | null) => void;
+  affectedMunicipalities: Set<string>;
 };
 
 function MapViewport({ properties }: { properties: Property[] }) {
@@ -88,6 +89,7 @@ export default function MapView({
   parcelGeometries,
   selectedId,
   onSelect,
+  affectedMunicipalities,
 }: MapViewProps) {
   const t = useTranslations("map");
   const common = useTranslations("common");
@@ -135,6 +137,9 @@ export default function MapView({
         if (!parcel) return null;
         const owner = ownersById.get(property.ownerId);
         const selected = property.id === selectedId;
+        const affected =
+          property.municipio != null &&
+          affectedMunicipalities.has(property.municipio);
         return parcel.polygons.map((polygon, index) => (
           <Polygon
             bubblingMouseEvents={false}
@@ -147,6 +152,7 @@ export default function MapView({
               fillOpacity: selected ? 0.34 : 0.13,
               opacity: selected ? 1 : 0.78,
               weight: selected ? 4 : 2,
+              dashArray: affected ? "7 5" : undefined,
             }}
             positions={polygon}
           />
@@ -157,6 +163,9 @@ export default function MapView({
         if (property.lat == null || property.lng == null) return null;
         const owner = ownersById.get(property.ownerId);
         const selected = property.id === selectedId;
+        const affected =
+          property.municipio != null &&
+          affectedMunicipalities.has(property.municipio);
 
         return (
           <CircleMarker
@@ -172,11 +181,12 @@ export default function MapView({
               opacity: 1,
               weight: selected ? 4 : 2,
             }}
-            radius={selected ? 11 : 8}
+            radius={selected ? 11 : affected ? 10 : 8}
           >
             <Tooltip direction="top" offset={[0, -8]}>
               <strong>{property.uso ?? common("property")}</strong>
               <span>{owner?.name}</span>
+              {affected && <span>{t("officialNotice")}</span>}
             </Tooltip>
           </CircleMarker>
         );
