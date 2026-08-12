@@ -8,6 +8,7 @@ const handleI18nRouting = createMiddleware(routing);
 const TILE_HOSTS = [
   "https://*.tile.openstreetmap.org",
   "https://ovc.catastro.meh.es",
+  "https://idecyl.jcyl.es",
 ].join(" ");
 
 function contentSecurityPolicy(nonce: string) {

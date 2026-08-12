@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowUpRight,
+  Bell,
   Building2,
   FileDown,
   LoaderCircle,
@@ -15,8 +16,10 @@ import {
 } from "lucide-react";
 import {
   startTransition,
+  useCallback,
   useDeferredValue,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -36,6 +39,7 @@ import {
 } from "@/lib/store";
 import type {
   AppData,
+  OfficialEvent,
   Owner,
   ParcelGeometry,
   ParsedExport,
@@ -46,6 +50,7 @@ import { ImportDialog, type ImportMode } from "./ImportDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 import { OwnerFilter } from "./OwnerFilter";
+import { OfficialEnvironmentDrawer } from "./OfficialEnvironmentDrawer";
 import { PropertyPanel } from "./PropertyPanel";
 
 function MapLoading() {
@@ -62,6 +67,22 @@ const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: MapLoading,
 });
+
+function sameOfficialEvents(
+  current: OfficialEvent[],
+  next: OfficialEvent[],
+): boolean {
+  if (current === next) return true;
+  if (current.length !== next.length) return false;
+  return current.every((event, index) => {
+    const other = next[index];
+    return (
+      event.id === other.id &&
+      event.matchLevel === other.matchLevel &&
+      event.relevanceScore === other.relevanceScore
+    );
+  });
+}
 
 const parcelRequests = new Map<string, Promise<ParcelGeometry>>();
 const PARCEL_CLIENT_RETRIES = 2;
@@ -145,6 +166,10 @@ export function PropertyApp() {
   } | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [officialEnvironmentEnabled, setOfficialEnvironmentEnabled] =
+    useState(false);
+  const [officialEvents, setOfficialEvents] = useState<OfficialEvent[]>([]);
+  const [affectedOnly, setAffectedOnly] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -168,18 +193,48 @@ export function PropertyApp() {
       ),
     ),
   ].sort((a, b) => a.localeCompare(b, "es"));
-  const filteredProperties = data.properties.filter((property) => {
-    const searchable =
-      `${property.direccion} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
-        "es",
-      );
-    return (
-      selectedOwnerIds.has(property.ownerId) &&
-      (nature === "todos" || property.nature === nature) &&
-      (usage === "todos" || property.uso === usage) &&
-      (!deferredSearch || searchable.includes(deferredSearch))
-    );
-  });
+  const baseFilteredProperties = useMemo(
+    () =>
+      data.properties.filter((property) => {
+        const searchable =
+          `${property.direccion} ${property.municipio ?? ""} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
+            "es",
+          );
+        return (
+          selectedOwnerIds.has(property.ownerId) &&
+          (nature === "todos" || property.nature === nature) &&
+          (usage === "todos" || property.uso === usage) &&
+          (!deferredSearch || searchable.includes(deferredSearch))
+        );
+      }),
+    [data.properties, deferredSearch, nature, selectedOwnerIds, usage],
+  );
+  const municipalities = useMemo(
+    () =>
+      [
+        ...new Set(
+          baseFilteredProperties.flatMap((property) =>
+            property.municipio ? [property.municipio] : [],
+          ),
+        ),
+      ].sort((a, b) => a.localeCompare(b, "es")),
+    [baseFilteredProperties],
+  );
+  const affectedMunicipalities = useMemo(
+    () =>
+      new Set(officialEvents.flatMap((event) => event.matchedMunicipalities)),
+    [officialEvents],
+  );
+  const filteredProperties = useMemo(
+    () =>
+      baseFilteredProperties.filter(
+        (property) =>
+          !affectedOnly ||
+          (property.municipio != null &&
+            affectedMunicipalities.has(property.municipio)),
+      ),
+    [affectedMunicipalities, affectedOnly, baseFilteredProperties],
+  );
   const selectedProperty =
     data.properties.find((property) => property.id === selectedId) ?? null;
   const selectedReference = selectedProperty?.referenciaCatastral.slice(0, 14);
@@ -418,6 +473,22 @@ export function PropertyApp() {
     await resolveLocations(data, missing);
   }
 
+  const handleOfficialResults = useCallback(
+    (events: OfficialEvent[], enabled: boolean) => {
+      setOfficialEvents((current) =>
+        sameOfficialEvents(current, events) ? current : events,
+      );
+      setOfficialEnvironmentEnabled((current) =>
+        current === enabled ? current : enabled,
+      );
+    },
+    [],
+  );
+
+  const handleAffectedOnlyChange = useCallback((value: boolean) => {
+    startTransition(() => setAffectedOnly(value));
+  }, []);
+
   if (!loaded) {
     return (
       <main className="boot-screen">
@@ -559,6 +630,13 @@ export function PropertyApp() {
                   </select>
                 </label>
               </div>
+
+              <OfficialEnvironmentDrawer
+                municipalities={municipalities}
+                properties={baseFilteredProperties}
+                onAffectedOnlyChange={handleAffectedOnlyChange}
+                onResults={handleOfficialResults}
+              />
             </div>
           )}
 
@@ -639,9 +717,21 @@ export function PropertyApp() {
                         />
                         {owner?.name}
                         {property.lat == null && ` · ${t("unlocated")}`}
+                        {property.municipio &&
+                          ` · ${property.municipio}`}
                       </small>
                     </span>
                     <span className="property-row__value">
+                      {property.municipio &&
+                        affectedMunicipalities.has(property.municipio) && (
+                          <span
+                            className="property-row__official"
+                            title={t("officialAffected")}
+                          >
+                            <Bell aria-hidden size={13} />
+                            {t("officialBadge")}
+                          </span>
+                        )}
                       {property.valorCatastral == null
                         ? "—"
                         : currency.format(property.valorCatastral)}
@@ -660,6 +750,7 @@ export function PropertyApp() {
             parcelGeometries={parcelGeometries}
             properties={filteredProperties}
             selectedId={selectedId}
+            affectedMunicipalities={affectedMunicipalities}
           />
           <div className="map-caption">
             <span>{t("location")}</span>
@@ -667,6 +758,7 @@ export function PropertyApp() {
           </div>
           {selectedProperty && (
             <PropertyPanel
+              key={selectedProperty.id}
               onClose={() => setSelectedId(null)}
               onRemove={handleRemoveProperty}
               owner={ownersById.get(selectedProperty.ownerId)}
@@ -674,6 +766,14 @@ export function PropertyApp() {
               parcelError={selectedParcelError}
               parcelLoading={!selectedParcel && !selectedParcelError}
               property={selectedProperty}
+              officialEnvironmentEnabled={officialEnvironmentEnabled}
+              officialEvents={officialEvents.filter((event) =>
+                selectedProperty.municipio
+                  ? event.matchedMunicipalities.includes(
+                      selectedProperty.municipio,
+                    )
+                  : false,
+              )}
             />
           )}
         </section>

@@ -2,9 +2,19 @@
 
 import { get, set } from "idb-keyval";
 
-import type { AppData, Owner, ParsedExport, Property } from "./types.ts";
+import { extractAdministrativeArea } from "./catastro/location.ts";
+import type {
+  AppData,
+  OfficialCache,
+  OfficialSourceId,
+  Owner,
+  ParsedExport,
+  Property,
+} from "./types.ts";
 
 const STORAGE_KEY = "catastro-properties-v1";
+const OFFICIAL_CACHE_KEY = "official-environment-v1";
+const OFFICIAL_PREFERENCES_KEY = "official-environment-preferences-v1";
 
 export const EMPTY_DATA: AppData = {
   owners: [],
@@ -25,7 +35,17 @@ export async function loadAppData(): Promise<AppData> {
   if (!stored || !Array.isArray(stored.owners) || !Array.isArray(stored.properties)) {
     return EMPTY_DATA;
   }
-  return stored;
+  return {
+    ...stored,
+    properties: stored.properties.map((property) => {
+      const area = extractAdministrativeArea(property.direccion);
+      return {
+        ...property,
+        municipio: area.municipio ?? property.municipio,
+        provincia: area.provincia ?? property.provincia,
+      };
+    }),
+  };
 }
 
 export async function saveAppData(data: AppData): Promise<void> {
@@ -64,6 +84,8 @@ export function mergeOwnerImport(
       ownerId: owner.id,
       lat: existing?.lat ?? null,
       lng: existing?.lng ?? null,
+      municipio: existing?.municipio,
+      provincia: existing?.provincia,
       locationError: existing?.locationError,
     };
     existingById.set(id, property);
@@ -137,5 +159,46 @@ export function renameOwner(
 }
 
 export async function clearAppData(): Promise<void> {
-  await set(STORAGE_KEY, EMPTY_DATA);
+  await Promise.all([
+    set(STORAGE_KEY, EMPTY_DATA),
+    set(OFFICIAL_CACHE_KEY, { events: [], windows: [] }),
+  ]);
+}
+
+export const EMPTY_OFFICIAL_CACHE: OfficialCache = {
+  events: [],
+  windows: [],
+};
+
+export type OfficialPreferences = {
+  rangeDays: 30 | 90 | 365;
+  sources: OfficialSourceId[];
+  includeGeneralMunicipal: boolean;
+};
+
+export async function loadOfficialCache(): Promise<OfficialCache> {
+  const stored = await get<OfficialCache>(OFFICIAL_CACHE_KEY);
+  if (!stored || !Array.isArray(stored.events) || !Array.isArray(stored.windows)) {
+    return EMPTY_OFFICIAL_CACHE;
+  }
+  return stored;
+}
+
+export async function saveOfficialCache(cache: OfficialCache): Promise<void> {
+  await set(OFFICIAL_CACHE_KEY, cache);
+}
+
+export async function loadOfficialPreferences(): Promise<OfficialPreferences> {
+  const stored = await get<OfficialPreferences>(OFFICIAL_PREFERENCES_KEY);
+  return {
+    rangeDays: stored?.rangeDays ?? 90,
+    sources: stored?.sources ?? ["boe", "bocyl", "bop-leon"],
+    includeGeneralMunicipal: stored?.includeGeneralMunicipal ?? false,
+  };
+}
+
+export async function saveOfficialPreferences(
+  preferences: OfficialPreferences,
+): Promise<void> {
+  await set(OFFICIAL_PREFERENCES_KEY, preferences);
 }

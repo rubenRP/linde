@@ -27,9 +27,16 @@ This is the starting point of the design: **personal data never leaves the brows
 - Properties are stored in IndexedDB, on the user's own machine.
 - There is no database, no accounts and no analytics. The only cookie stores the
   selected interface language.
-- The only thing that reaches the server is the **cadastral reference**, which two API
-  routes forward to the public Cadastre services to resolve coordinates and geometry.
-  References are not logged or linked to any person.
+- Locating and drawing a property sends only its **cadastral reference** to two API
+  routes, which forward it to the public Cadastre services. References are not logged
+  or linked to any person.
+- The optional **territorial environment** sends municipality names, source and date
+  windows to fixed BOE, BOCYL and BOP León adapters. Publications, downloaded coverage
+  and preferences are cached only in IndexedDB. Owner names, tax IDs and cadastral
+  references are never included.
+- An optional SiuCyL check sends up to five coordinates sampled from the parcel boundary
+  to a fixed IDECyL WMS proxy. The proxy is ephemeral and receives neither the cadastral
+  reference nor owner information.
 - The repository contains no real export. Tests generate a synthetic workbook using the
   placeholder Spanish tax ID `00000000T`.
 
@@ -44,6 +51,33 @@ This is the starting point of the design: **personal data never leaves the brows
 Both API routes validate the cadastral reference against a regular expression before
 building the upstream request, so the deployment cannot be used as a generic proxy, and
 they apply a per-IP request limit.
+
+## Territorial environment (opt-in)
+
+The environment drawer searches 30, 90 or 365 days (or a custom range up to one year)
+progressively in proxy-safe windows. It currently covers BOE, BOCYL and BOP León.
+Searches can be cancelled and filtered locally by text, source, municipality, category
+and evidence level. After download, the browser re-scores each notice against local
+property signals (polygon, parcel, place name, street) and direct-affect language
+(expropriation, occupation, etc.). General municipal planning notices are hidden by
+default and can be re-enabled with “Include general municipal notices”. BOP León
+automation covers issues from 17 February 2025; older issues remain available through
+its official archive. A municipal text match is shown as such and is never labelled as
+a parcel-level legal effect.
+
+For Castilla y León, the map can overlay the official SiuCyL/IDECyL WMS layers for soil
+classification, categories and sectors. The detail panel samples the parcel centre or
+boundary with WMS `GetFeatureInfo`. Results are approximate and informational; the
+municipality and published planning documents remain the authoritative sources.
+
+### Public sources and reuse
+
+- [BOE Open Data](https://www.boe.es/datosabiertos/)
+- [BOCYL open data](https://datosabiertos.jcyl.es/)
+- [BOP León](https://bop.dipuleon.es/)
+- [IDECyL urban-planning WMS](https://idecyl.jcyl.es/geoserver/urbanismo/wms)
+
+Each upstream source retains its own attribution, update cycle and reuse terms.
 
 ## Development
 
@@ -89,10 +123,14 @@ app/
   [locale]/map/page.tsx       localized application
   api/catastro/coords/        coordinate proxy
   api/catastro/parcel/        parcel geometry proxy
+  api/official/search/        fixed-host gazette adapters
+  api/planning/cyl/query/     fixed-layer IDECyL GetFeatureInfo proxy
 components/                   map, detail panel, importer, filters
 i18n/                         locale routing, request config and navigation
 messages/                     Spanish and English message catalogs
 lib/catastro/                 spreadsheet and GML parsing, coordinate conversion
+lib/official/                 gazette adapters, matching and local search client
+lib/planning/                 provider registry and feature normalization
 lib/pdf/                      the exported PDF report
 lib/store.ts                  IndexedDB persistence
 scripts/preview-report.tsx    renders the PDF report with synthetic data

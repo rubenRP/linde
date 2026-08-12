@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Linde — Tus fincas del Catastro en un mapa",
-    "description": "Importa los listados de inmuebles del Catastro, sitúa cada finca en el mapa con su contorno oficial y fíltralas por propietario. Todo en tu navegador.",
+    "description": "Importa los listados de inmuebles del Catastro, sitúa cada finca en el mapa y consulta su entorno oficial y planeamiento. Todo en tu navegador.",
     "mapTitle": "Mapa — Linde",
     "mapDescription": "Importa tus listados del Catastro y consulta cada finca sobre el mapa."
   },
@@ -22,9 +22,9 @@
     "cadastreSite": "Sede del Catastro",
     "openApp": "Abrir la app",
     "eyebrow": "Catastro español · Mapa privado",
-    "headline": "Las fincas de tu familia,",
-    "headlineAccent": " por fin en un mapa",
-    "lead": "Linde convierte los listados del Catastro en un archivo visual: importa el Excel de cada propietario y ve dónde está cada parcela, cuánto mide y qué valor tiene.",
+    "headline": "Del listado del Catastro",
+    "headlineAccent": " al mapa de tus fincas",
+    "lead": "Linde convierte los listados del Catastro en un archivo visual: importa el Excel de cada propietario, sitúa cada parcela y consulta, si quieres, su entorno oficial y el planeamiento.",
     "start": "Empezar con mi Excel",
     "note": "Sin cuenta. Sin subir nada a ningún servidor.",
     "sampleOwner": "Abuela · rústico",
@@ -68,8 +68,20 @@
         "body": "Funciona igual con pisos y solares que con parcelas de polígono, incluidas las que no tienen dirección postal."
       }
     },
+    "environmentTitle": "El entorno de tus fincas",
+    "environmentLead": "Consulta bajo demanda boletines oficiales y planeamiento. Todo filtrado por tus fincas y guardado solo en tu navegador.",
+    "environment": {
+      "notices": {
+        "title": "Avisos oficiales relevantes",
+        "body": "BOE, BOCYL y BOP León cruzados con tus municipios, polígonos y parajes. Por defecto solo ves lo que puede afectar a tus fincas, no el ruido municipal genérico."
+      },
+      "planning": {
+        "title": "Planeamiento de Castilla y León",
+        "body": "Capas oficiales de SiuCyL/IDECyL sobre el mapa y una consulta aproximada del contorno catastral: clasificación, categorías y sectores."
+      }
+    },
     "privacyTitle": "Tus datos no salen de tu navegador",
-    "privacyBody": "Los Excel se leen en tu propio equipo y las fincas se guardan en el almacenamiento local del navegador. Linde no tiene base de datos ni cuentas de usuario: lo único que viaja a la red son las referencias catastrales que se consultan contra los servicios públicos del Catastro para situar cada parcela.",
+    "privacyBody": "Los Excel se leen en tu propio equipo y las fincas se guardan en el almacenamiento local del navegador. Linde no tiene base de datos ni cuentas de usuario. Lo único que viaja a la red son referencias catastrales para situar parcelas y, si activas el entorno territorial, nombres de municipio o puntos del contorno hacia fuentes públicas. Nunca salen NIF, dueños ni tu cartera.",
     "closingTitle": "Abre el mapa y prueba con un listado",
     "goToMap": "Ir al mapa",
     "credits": "Cartografía © OpenStreetMap · Datos catastrales © Dirección General del Catastro",
@@ -116,7 +128,56 @@
     "manageOwner": "Gestionar a {name}",
     "renameOwner": "Renombrar",
     "removeOwner": "Eliminar propietario",
-    "confirmRemoveOwner": "¿Eliminar a {name} y todas sus fincas de este archivo?"
+    "confirmRemoveOwner": "¿Eliminar a {name} y todas sus fincas de este archivo?",
+    "officialEnvironment": "Entorno oficial",
+    "officialPrivacy": "Consulta el BOE enviando solo los municipios, nunca propietarios, NIF ni referencias.",
+    "officialEnable": "Consultar {count, plural, one {# municipio} other {# municipios}}",
+    "officialDisable": "Desactivar",
+    "officialLoading": "Consultando los últimos 30 días…",
+    "officialResults": "{count, plural, =0 {Sin avisos recientes} one {# aviso reciente} other {# avisos recientes}}",
+    "officialLoadError": "No se pudo consultar el entorno oficial.",
+    "officialNeedsMunicipality": "Sitúa una finca para identificar su municipio",
+    "affectedOnly": "Mostrar solo fincas con avisos",
+    "officialAffected": "Hay publicaciones oficiales recientes para este municipio",
+    "officialBadge": "Aviso"
+  },
+  "official": {
+    "title": "Entorno territorial",
+    "privacy": "Consultas bajo demanda; resultados solo en este navegador.",
+    "custom": "Fechas",
+    "from": "Desde",
+    "to": "Hasta",
+    "invalidRange": "El rango de fechas no es válido.",
+    "maximumRange": "El rango máximo es de un año.",
+    "loadError": "No se pudo completar la consulta.",
+    "search": "Buscar publicaciones",
+    "update": "Actualizar publicaciones",
+    "searching": "Consultando…",
+    "cancel": "Cancelar",
+    "disable": "Desactivar",
+    "progress": "{completed} de {total} tramos",
+    "filterText": "Filtrar publicaciones",
+    "municipality": "Municipio",
+    "allMunicipalities": "Todos los municipios",
+    "category": "Categoría",
+    "allCategories": "Todas las categorías",
+    "expropriation": "Expropiación",
+    "planning": "Planeamiento",
+    "other": "Otros actos",
+    "relevance": "Vínculo",
+    "allRelevance": "Todos los vínculos",
+    "municipalMention": "Mención municipal",
+    "parcelImpact": "Afección de parcela",
+    "order": "Orden",
+    "byDate": "Fecha",
+    "byRelevance": "Relevancia",
+    "affectedOnly": "Mostrar solo fincas con menciones",
+    "includeGeneral": "Incluir avisos municipales generales",
+    "hiddenGeneral": "{count, plural, one {# aviso genérico oculto} other {# avisos genéricos ocultos}}",
+    "results": "{count, plural, =0 {Sin publicaciones} one {# publicación} other {# publicaciones}}",
+    "coverage": "Una mención municipal no acredita una afección jurídica",
+    "needsFilteredMunicipality": "Ajusta el filtro de fincas para incluir al menos un municipio.",
+    "upToDate": "Las publicaciones de este filtro están actualizadas en este navegador."
   },
   "import": {
     "fileRequired": "Selecciona un archivo .xlsx del Catastro.",
@@ -163,10 +224,30 @@
     "sourceTaxId": "NIF del archivo",
     "openCadastre": "Abrir en la Sede del Catastro",
     "remove": "Quitar del archivo",
-    "confirmRemove": "¿Quitar esta finca de tu archivo?"
+    "confirmRemove": "¿Quitar esta finca de tu archivo?",
+    "officialEnvironment": "Entorno oficial",
+    "noOfficialEvents": "No se han encontrado publicaciones con los filtros y la cobertura descargada.",
+    "planningViewer": "Visor oficial de planeamiento",
+    "impactDisclaimer": "Señal informativa. No determina una afección jurídica.",
+    "municipalMention": "Mención municipal",
+    "parcelImpact": "Afección de parcela",
+    "planningAssessment": "Planeamiento detectado",
+    "planningChecking": "Consultando SiuCyL…",
+    "planningUnavailable": "Planeamiento no disponible.",
+    "planningNoData": "No se detectaron elementos en los puntos consultados.",
+    "planningMixed": "La parcela presenta resultados distintos entre los puntos muestreados.",
+    "planningDisclaimer": "Consulta aproximada e informativa sobre puntos del contorno. La certificación corresponde al ayuntamiento y a la documentación oficial publicada.",
+    "eventCategory": {
+      "expropiacion": "Expropiación u ocupación",
+      "planeamiento": "Planeamiento",
+      "otro_oficial": "Acto patrimonial"
+    }
   },
   "map": {
-    "cadastreAttribution": "Cartografía © Dirección General del Catastro"
+    "cadastreAttribution": "Cartografía © Dirección General del Catastro",
+    "officialNotice": "Aviso oficial reciente",
+    "planningLayers": "Planeamiento SiuCyL",
+    "planningInformational": "Capas informativas; consulte el planeamiento publicado."
   },
   "pdf": {
     "subject": "Listado de inmuebles del Catastro",
