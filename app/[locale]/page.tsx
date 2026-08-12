@@ -1,7 +1,9 @@
 import {
   ArrowRight,
+  Bell,
   Code2,
   FileSpreadsheet,
+  Landmark,
   Layers,
   MapPinned,
   Ruler,
@@ -33,6 +35,10 @@ export default async function LandingPage({ params }: Props) {
     { icon: Ruler, key: "measures" },
     { icon: Users, key: "owners" },
     { icon: Trees, key: "types" },
+  ] as const;
+  const environment = [
+    { icon: Bell, key: "notices" },
+    { icon: Landmark, key: "planning" },
   ] as const;
 
   return (
@@ -128,6 +134,20 @@ export default async function LandingPage({ params }: Props) {
               <feature.icon aria-hidden size={20} />
               <h3>{t(`features.${feature.key}.title`)}</h3>
               <p>{t(`features.${feature.key}.body`)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section environment">
+        <h2 className="section-title">{t("environmentTitle")}</h2>
+        <p className="environment__lead">{t("environmentLead")}</p>
+        <div className="environment__grid">
+          {environment.map((item) => (
+            <article key={item.key}>
+              <item.icon aria-hidden size={20} />
+              <h3>{t(`environment.${item.key}.title`)}</h3>
+              <p>{t(`environment.${item.key}.body`)}</p>
             </article>
           ))}
         </div>

@@ -3,8 +3,18 @@ export type AdministrativeArea = {
   provincia?: string;
 };
 
+export type LocalPropertySignals = {
+  poligono?: string;
+  parcela?: string;
+  paraje?: string;
+  via?: string;
+};
+
 const ROAD_PREFIX =
   /^(?:CL|CALLE|AV|AVDA|AVENIDA|PZ|PLAZA|PS|PASEO|CTRA|CARRETERA|CM|CAMINO|TR|TRAVESIA|LG|LUGAR|POLIGONO)\b/i;
+
+const ROAD_LABEL =
+  /^(?:CL|CALLE|AV|AVDA|AVENIDA|PZ|PLAZA|PS|PASEO|CTRA|CARRETERA|CM|CAMINO|TR|TRAVESIA)\b/i;
 
 export function normalizePlaceName(value: string): string {
   return value
@@ -80,4 +90,45 @@ export function extractAdministrativeArea(
     municipio: plausibleSuffix ? displayPlaceName(suffix) : undefined,
     provincia,
   };
+}
+
+/**
+ * Extract parcel-level tokens from Catastro addresses for client-side
+ * relevance matching against official publications.
+ */
+export function extractLocalPropertySignals(
+  address?: string,
+): LocalPropertySignals {
+  if (!address) return {};
+
+  const trimmed = address.trim();
+  const rural = trimmed.match(
+    /pol[ií]gono\s+(\d+)\s+parcela\s+(\d+)\s+([^.]+?)(?:\.|$)/i,
+  );
+  if (rural) {
+    return {
+      poligono: rural[1],
+      parcela: rural[2],
+      paraje: displayPlaceName(rural[3]),
+    };
+  }
+
+  const withoutProvince = trimmed.replace(/\s*\([^()]+\)\s*$/, "").trim();
+  const withoutPostcode = withoutProvince
+    .replace(/\s+\d{5}(?:\s*-\s*[\p{L}\s/-]+)?$/iu, "")
+    .trim();
+  const urban = withoutPostcode.match(
+    /^(CL|CALLE|AV|AVDA|AVENIDA|PZ|PLAZA|PS|PASEO|CTRA|CARRETERA|CM|CAMINO|TR|TRAVESIA)\s+(.+?)\s+(?:\d+|Ndup:\d+)/i,
+  );
+  if (urban && ROAD_LABEL.test(urban[1])) {
+    const street = urban[2]
+      .replace(/-SA\b/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (street.length >= 2) {
+      return { via: displayPlaceName(street) };
+    }
+  }
+
+  return {};
 }

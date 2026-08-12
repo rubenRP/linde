@@ -32,6 +32,10 @@ export type OfficialEventCategory =
   | "planeamiento"
   | "otro_oficial";
 
+export type OfficialSourceId = "boe" | "bocyl" | "bop-leon";
+export type OfficialMatchLevel = "municipio" | "parcela";
+export type ImpactDirection = "adversa" | "incierta" | "favorable";
+
 export type OfficialEvent = {
   id: string;
   date: string;
@@ -40,6 +44,42 @@ export type OfficialEvent = {
   category: OfficialEventCategory;
   matchedMunicipalities: string[];
   snippet: string;
+  source: OfficialSourceId;
+  sourceLabel: string;
+  scope: "estatal" | "autonomico" | "provincial";
+  matchLevel: OfficialMatchLevel;
+  impactDirection: ImpactDirection;
+  relevanceScore?: number;
+  matchedEvidence?: string[];
+};
+
+export type OfficialSearchWindow = {
+  source: OfficialSourceId;
+  from: string;
+  to: string;
+  municipalitiesKey: string;
+  fetchedAt: string;
+};
+
+export type OfficialCache = {
+  events: OfficialEvent[];
+  windows: OfficialSearchWindow[];
+};
+
+export type PlanningFinding = {
+  layer: string;
+  layerLabel: string;
+  values: Record<string, string | number | boolean | null>;
+};
+
+export type PlanningAssessment = {
+  provider: "castilla-y-leon";
+  sourceLabel: string;
+  sourceUrl: string;
+  approximate: true;
+  sampledPoints: number;
+  findings: PlanningFinding[];
+  fetchedAt: string;
 };
 
 export type ParcelGeometry = {

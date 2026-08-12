@@ -11,12 +11,17 @@ import {
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 
-import { getPlanningLinks } from "@/lib/planning/links";
+import {
+  getPlanningLinks,
+  getPlanningProviders,
+} from "@/lib/planning/links";
 import type {
   OfficialEvent,
   Owner,
   ParcelGeometry,
+  PlanningAssessment,
   Property,
 } from "@/lib/types";
 
@@ -91,6 +96,61 @@ export function PropertyPanel({
   const rc2 = property.referenciaCatastral.slice(7, 14);
   const catastroUrl = `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?RC1=${rc1}&RC2=${rc2}`;
   const planningLinks = getPlanningLinks(property.provincia);
+  const planningProvider = getPlanningProviders(property.provincia).find(
+    (provider) => provider.id === "castilla-y-leon",
+  );
+  const [planning, setPlanning] = useState<PlanningAssessment | null>(null);
+  const [planningLoading, setPlanningLoading] = useState(
+    Boolean(planningProvider && (property.lat != null || parcel)),
+  );
+  const [planningError, setPlanningError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!planningProvider || (property.lat == null && !parcel)) {
+      return;
+    }
+    const ring = parcel?.polygons[0]?.[0] ?? [];
+    const candidates: [number, number][] =
+      ring.length > 0
+        ? ring
+            .filter((_, index) => index % Math.max(1, Math.floor(ring.length / 4)) === 0)
+            .slice(0, 5)
+            .map(([lat, lng]) => [lng, lat])
+        : [[property.lng!, property.lat!]];
+    const controller = new AbortController();
+    fetch("/api/planning/cyl/query", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        points: candidates,
+        layers: planningProvider.layers?.map((layer) => layer.id),
+      }),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const body = (await response.json()) as PlanningAssessment & {
+          error?: string;
+        };
+        if (!response.ok) throw new Error(body.error);
+        setPlanning(body);
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setPlanningError(
+            error instanceof Error ? error.message : t("planningUnavailable"),
+          );
+        }
+      })
+      .finally(() => setPlanningLoading(false));
+    return () => controller.abort();
+  }, [
+    parcel,
+    planningProvider,
+    property.lat,
+    property.lng,
+    property.referenciaCatastral,
+    t,
+  ]);
 
   return (
     <aside className="property-panel" aria-label={t("aria")}>
@@ -200,9 +260,22 @@ export function PropertyPanel({
           )}
           {officialEvents.map((event) => (
             <a href={event.url} key={event.id} rel="noreferrer" target="_blank">
-              <span>{t(`eventCategory.${event.category}`)}</span>
+              <span>
+                {event.sourceLabel} · {t(`eventCategory.${event.category}`)} ·{" "}
+                {event.matchLevel === "parcela"
+                  ? t("parcelImpact")
+                  : t("municipalMention")}
+              </span>
               <strong>{event.title}</strong>
-              <small>{event.date.replace(/(\d{4})(\d{2})(\d{2})/, "$3/$2/$1")}</small>
+              {event.matchedEvidence && event.matchedEvidence.length > 0 && (
+                <em className="official-event-evidence">
+                  {event.matchedEvidence.join(" · ")}
+                </em>
+              )}
+              <small>
+                {event.date.replace(/(\d{4})(\d{2})(\d{2})/, "$3/$2/$1")} ·{" "}
+                {event.impactDirection}
+              </small>
             </a>
           ))}
           {planningLinks.map((link) => (
@@ -219,6 +292,46 @@ export function PropertyPanel({
             </a>
           ))}
           <p className="official-property-events__note">{t("impactDisclaimer")}</p>
+        </section>
+      )}
+
+      {planningProvider && (
+        <section className="planning-assessment">
+          <div className="official-property-events__heading">
+            <Landmark aria-hidden size={16} />
+            <strong>{t("planningAssessment")}</strong>
+          </div>
+          {planningLoading && (
+            <p>
+              <LoaderCircle aria-hidden className="spin" size={14} />
+              {t("planningChecking")}
+            </p>
+          )}
+          {planningError && <p>{planningError}</p>}
+          {planning && planning.findings.length === 0 && (
+            <p>{t("planningNoData")}</p>
+          )}
+          {planning &&
+            planning.findings.slice(0, 5).map((finding, index) => (
+              <div
+                className="planning-finding"
+                key={`${finding.layer}:${index}`}
+              >
+                <strong>{finding.layerLabel}</strong>
+                <span>
+                  {Object.entries(finding.values)
+                    .slice(0, 3)
+                    .map(([key, value]) => `${key}: ${String(value)}`)
+                    .join(" · ")}
+                </span>
+              </div>
+            ))}
+          {planning && planning.findings.length > 1 && (
+            <small>{t("planningMixed")}</small>
+          )}
+          <p className="official-property-events__note">
+            {t("planningDisclaimer")}
+          </p>
         </section>
       )}
 

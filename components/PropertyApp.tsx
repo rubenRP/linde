@@ -12,13 +12,14 @@ import {
   MapPinned,
   Plus,
   Search,
-  ShieldCheck,
   Trees,
 } from "lucide-react";
 import {
   startTransition,
+  useCallback,
   useDeferredValue,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -49,6 +50,7 @@ import { ImportDialog, type ImportMode } from "./ImportDialog";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 import { OwnerFilter } from "./OwnerFilter";
+import { OfficialEnvironmentDrawer } from "./OfficialEnvironmentDrawer";
 import { PropertyPanel } from "./PropertyPanel";
 
 function MapLoading() {
@@ -65,6 +67,22 @@ const MapView = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: MapLoading,
 });
+
+function sameOfficialEvents(
+  current: OfficialEvent[],
+  next: OfficialEvent[],
+): boolean {
+  if (current === next) return true;
+  if (current.length !== next.length) return false;
+  return current.every((event, index) => {
+    const other = next[index];
+    return (
+      event.id === other.id &&
+      event.matchLevel === other.matchLevel &&
+      event.relevanceScore === other.relevanceScore
+    );
+  });
+}
 
 const parcelRequests = new Map<string, Promise<ParcelGeometry>>();
 const PARCEL_CLIENT_RETRIES = 2;
@@ -151,8 +169,6 @@ export function PropertyApp() {
   const [officialEnvironmentEnabled, setOfficialEnvironmentEnabled] =
     useState(false);
   const [officialEvents, setOfficialEvents] = useState<OfficialEvent[]>([]);
-  const [officialLoading, setOfficialLoading] = useState(false);
-  const [officialError, setOfficialError] = useState<string | null>(null);
   const [affectedOnly, setAffectedOnly] = useState(false);
 
   useEffect(() => {
@@ -177,31 +193,48 @@ export function PropertyApp() {
       ),
     ),
   ].sort((a, b) => a.localeCompare(b, "es"));
-  const municipalities = [
-    ...new Set(
-      data.properties.flatMap((property) =>
-        property.municipio ? [property.municipio] : [],
-      ),
-    ),
-  ].sort((a, b) => a.localeCompare(b, "es"));
-  const affectedMunicipalities = new Set(
-    officialEvents.flatMap((event) => event.matchedMunicipalities),
+  const baseFilteredProperties = useMemo(
+    () =>
+      data.properties.filter((property) => {
+        const searchable =
+          `${property.direccion} ${property.municipio ?? ""} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
+            "es",
+          );
+        return (
+          selectedOwnerIds.has(property.ownerId) &&
+          (nature === "todos" || property.nature === nature) &&
+          (usage === "todos" || property.uso === usage) &&
+          (!deferredSearch || searchable.includes(deferredSearch))
+        );
+      }),
+    [data.properties, deferredSearch, nature, selectedOwnerIds, usage],
   );
-  const filteredProperties = data.properties.filter((property) => {
-    const searchable =
-      `${property.direccion} ${property.municipio ?? ""} ${property.referenciaCatastral} ${property.uso ?? ""}`.toLocaleLowerCase(
-        "es",
-      );
-    return (
-      selectedOwnerIds.has(property.ownerId) &&
-      (nature === "todos" || property.nature === nature) &&
-      (usage === "todos" || property.uso === usage) &&
-      (!affectedOnly ||
-        (property.municipio != null &&
-          affectedMunicipalities.has(property.municipio))) &&
-      (!deferredSearch || searchable.includes(deferredSearch))
-    );
-  });
+  const municipalities = useMemo(
+    () =>
+      [
+        ...new Set(
+          baseFilteredProperties.flatMap((property) =>
+            property.municipio ? [property.municipio] : [],
+          ),
+        ),
+      ].sort((a, b) => a.localeCompare(b, "es")),
+    [baseFilteredProperties],
+  );
+  const affectedMunicipalities = useMemo(
+    () =>
+      new Set(officialEvents.flatMap((event) => event.matchedMunicipalities)),
+    [officialEvents],
+  );
+  const filteredProperties = useMemo(
+    () =>
+      baseFilteredProperties.filter(
+        (property) =>
+          !affectedOnly ||
+          (property.municipio != null &&
+            affectedMunicipalities.has(property.municipio)),
+      ),
+    [affectedMunicipalities, affectedOnly, baseFilteredProperties],
+  );
   const selectedProperty =
     data.properties.find((property) => property.id === selectedId) ?? null;
   const selectedReference = selectedProperty?.referenciaCatastral.slice(0, 14);
@@ -440,47 +473,21 @@ export function PropertyApp() {
     await resolveLocations(data, missing);
   }
 
-  async function enableOfficialEnvironment() {
-    if (officialLoading || municipalities.length === 0) return;
-    setOfficialEnvironmentEnabled(true);
-    setOfficialLoading(true);
-    setOfficialError(null);
-    const to = new Date();
-    const from = new Date(to.getTime() - 29 * 86_400_000);
-    const dateValue = (date: Date) =>
-      date.toISOString().slice(0, 10).replaceAll("-", "");
-
-    try {
-      const response = await fetch("/api/boe/entorno", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          municipalities,
-          from: dateValue(from),
-          to: dateValue(to),
-        }),
-      });
-      const body = (await response.json()) as {
-        events?: OfficialEvent[];
-        error?: string;
-      };
-      if (!response.ok) throw new Error(body.error ?? t("officialLoadError"));
-      setOfficialEvents(body.events ?? []);
-    } catch (error) {
-      setOfficialError(
-        error instanceof Error ? error.message : t("officialLoadError"),
+  const handleOfficialResults = useCallback(
+    (events: OfficialEvent[], enabled: boolean) => {
+      setOfficialEvents((current) =>
+        sameOfficialEvents(current, events) ? current : events,
       );
-    } finally {
-      setOfficialLoading(false);
-    }
-  }
+      setOfficialEnvironmentEnabled((current) =>
+        current === enabled ? current : enabled,
+      );
+    },
+    [],
+  );
 
-  function disableOfficialEnvironment() {
-    setOfficialEnvironmentEnabled(false);
-    setOfficialEvents([]);
-    setOfficialError(null);
-    setAffectedOnly(false);
-  }
+  const handleAffectedOnlyChange = useCallback((value: boolean) => {
+    startTransition(() => setAffectedOnly(value));
+  }, []);
 
   if (!loaded) {
     return (
@@ -624,62 +631,12 @@ export function PropertyApp() {
                 </label>
               </div>
 
-              <section className="official-environment">
-                <div className="official-environment__copy">
-                  <ShieldCheck aria-hidden size={16} />
-                  <div>
-                    <strong>{t("officialEnvironment")}</strong>
-                    <span>{t("officialPrivacy")}</span>
-                  </div>
-                </div>
-                {officialEnvironmentEnabled ? (
-                  <>
-                    <div className="official-environment__status">
-                      {officialLoading ? (
-                        <LoaderCircle aria-hidden className="spin" size={15} />
-                      ) : (
-                        <Bell aria-hidden size={15} />
-                      )}
-                      <span>
-                        {officialLoading
-                          ? t("officialLoading")
-                          : t("officialResults", {
-                              count: officialEvents.length,
-                            })}
-                      </span>
-                      <button onClick={disableOfficialEnvironment} type="button">
-                        {t("officialDisable")}
-                      </button>
-                    </div>
-                    {officialEvents.length > 0 && (
-                      <label className="official-environment__filter">
-                        <input
-                          checked={affectedOnly}
-                          onChange={(event) =>
-                            startTransition(() =>
-                              setAffectedOnly(event.target.checked),
-                            )
-                          }
-                          type="checkbox"
-                        />
-                        {t("affectedOnly")}
-                      </label>
-                    )}
-                    {officialError && <p>{officialError}</p>}
-                  </>
-                ) : (
-                  <button
-                    className="official-environment__enable"
-                    disabled={municipalities.length === 0}
-                    onClick={enableOfficialEnvironment}
-                    type="button"
-                  >
-                    {municipalities.length === 0
-                      ? t("officialNeedsMunicipality")
-                      : t("officialEnable", { count: municipalities.length })}
-                  </button>
-                )}
-              </section>
+              <OfficialEnvironmentDrawer
+                municipalities={municipalities}
+                properties={baseFilteredProperties}
+                onAffectedOnlyChange={handleAffectedOnlyChange}
+                onResults={handleOfficialResults}
+              />
             </div>
           )}
 
@@ -801,6 +758,7 @@ export function PropertyApp() {
           </div>
           {selectedProperty && (
             <PropertyPanel
+              key={selectedProperty.id}
               onClose={() => setSelectedId(null)}
               onRemove={handleRemoveProperty}
               owner={ownersById.get(selectedProperty.ownerId)}

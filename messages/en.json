@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Linde — Your Spanish properties on a map",
-    "description": "Import Spanish Cadastre property lists, locate every property on the map with its official boundary, and filter them by owner. Everything stays in your browser.",
+    "description": "Import Spanish Cadastre property lists, locate every property on the map, and check official notices and planning layers. Everything stays in your browser.",
     "mapTitle": "Map — Linde",
     "mapDescription": "Import your Spanish Cadastre lists and explore every property on the map."
   },
@@ -22,9 +22,9 @@
     "cadastreSite": "Cadastre website",
     "openApp": "Open the app",
     "eyebrow": "Spanish Cadastre · Private map",
-    "headline": "Your family's properties,",
-    "headlineAccent": " finally on a map",
-    "lead": "Linde turns Spanish Cadastre lists into a visual archive: import each owner's spreadsheet and see where every parcel is, how large it is, and what its assessed value is.",
+    "headline": "From the Cadastre list",
+    "headlineAccent": " to a map of your properties",
+    "lead": "Linde turns Spanish Cadastre lists into a visual archive: import each owner's spreadsheet, place every parcel on the map, and optionally check its official environment and planning layers.",
     "start": "Start with my spreadsheet",
     "note": "No account. Nothing uploaded to a server.",
     "sampleOwner": "Grandmother · rural",
@@ -68,8 +68,20 @@
         "body": "Works equally well for flats and building plots or rural parcels, including properties without a postal address."
       }
     },
+    "environmentTitle": "Around your properties",
+    "environmentLead": "On demand, check official gazettes and planning layers. Results are filtered to your properties and kept only in your browser.",
+    "environment": {
+      "notices": {
+        "title": "Relevant official notices",
+        "body": "BOE, BOCYL and BOP León matched to your municipalities, polygons and place names. By default you only see what may affect your parcels, not generic municipal noise."
+      },
+      "planning": {
+        "title": "Castilla y León planning",
+        "body": "Official SiuCyL/IDECyL layers on the map, plus an approximate query over the cadastral boundary: classification, categories and sectors."
+      }
+    },
     "privacyTitle": "Your data never leaves your browser",
-    "privacyBody": "Spreadsheets are read on your own device and properties are saved in local browser storage. Linde has no database or user accounts: only cadastral references are sent over the network to the public Cadastre services that locate each parcel.",
+    "privacyBody": "Spreadsheets are read on your own device and properties are saved in local browser storage. Linde has no database or user accounts. Only cadastral references leave the browser to locate parcels and, if you enable the territorial environment, municipality names or boundary sample points to public sources. Tax IDs, owners and your portfolio never leave.",
     "closingTitle": "Open the map and try a property list",
     "goToMap": "Go to the map",
     "credits": "Map © OpenStreetMap · Cadastral data © Dirección General del Catastro",
@@ -129,6 +141,44 @@
     "officialAffected": "There are recent official publications for this municipality",
     "officialBadge": "Notice"
   },
+  "official": {
+    "title": "Territorial environment",
+    "privacy": "On-demand searches; results stay in this browser.",
+    "custom": "Dates",
+    "from": "From",
+    "to": "To",
+    "invalidRange": "The date range is invalid.",
+    "maximumRange": "The maximum range is one year.",
+    "loadError": "The search could not be completed.",
+    "search": "Search publications",
+    "update": "Update publications",
+    "searching": "Searching…",
+    "cancel": "Cancel",
+    "disable": "Disable",
+    "progress": "{completed} of {total} windows",
+    "filterText": "Filter publications",
+    "municipality": "Municipality",
+    "allMunicipalities": "All municipalities",
+    "category": "Category",
+    "allCategories": "All categories",
+    "expropriation": "Expropriation",
+    "planning": "Planning",
+    "other": "Other acts",
+    "relevance": "Link",
+    "allRelevance": "All links",
+    "municipalMention": "Municipal mention",
+    "parcelImpact": "Parcel effect",
+    "order": "Order",
+    "byDate": "Date",
+    "byRelevance": "Relevance",
+    "affectedOnly": "Show properties with mentions only",
+    "includeGeneral": "Include general municipal notices",
+    "hiddenGeneral": "{count, plural, one {# generic notice hidden} other {# generic notices hidden}}",
+    "results": "{count, plural, =0 {No publications} one {# publication} other {# publications}}",
+    "coverage": "A municipal mention does not establish a legal effect",
+    "needsFilteredMunicipality": "Adjust the property filters so at least one municipality remains.",
+    "upToDate": "Publications for this filter are up to date in this browser."
+  },
   "import": {
     "fileRequired": "Select a .xlsx file from the Spanish Cadastre.",
     "ownerRequired": "Select an owner.",
@@ -176,9 +226,17 @@
     "remove": "Remove from archive",
     "confirmRemove": "Remove this property from your archive?",
     "officialEnvironment": "Official environment",
-    "noOfficialEvents": "No related publications were found in the last 30 days.",
+    "noOfficialEvents": "No publications were found within the selected filters and downloaded coverage.",
     "planningViewer": "Official planning viewer",
-    "impactDisclaimer": "Informational signal only. It does not establish a legal effect or a change in market value.",
+    "impactDisclaimer": "Informational signal only. It does not establish a legal effect.",
+    "municipalMention": "Municipal mention",
+    "parcelImpact": "Parcel effect",
+    "planningAssessment": "Detected planning",
+    "planningChecking": "Checking SiuCyL…",
+    "planningUnavailable": "Planning data unavailable.",
+    "planningNoData": "No features were found at the sampled points.",
+    "planningMixed": "The sampled parcel points returned different results.",
+    "planningDisclaimer": "Approximate, informational query over sampled boundary points. Certification remains with the council and published official documents.",
     "eventCategory": {
       "expropiacion": "Expropriation or occupation",
       "planeamiento": "Planning",
@@ -187,7 +245,9 @@
   },
   "map": {
     "cadastreAttribution": "Map © Dirección General del Catastro",
-    "officialNotice": "Recent official notice"
+    "officialNotice": "Recent official notice",
+    "planningLayers": "SiuCyL planning",
+    "planningInformational": "Informational layers; consult published planning documents."
   },
   "pdf": {
     "subject": "Spanish Cadastre property list",

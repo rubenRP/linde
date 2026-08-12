@@ -30,9 +30,13 @@ This is the starting point of the design: **personal data never leaves the brows
 - Locating and drawing a property sends only its **cadastral reference** to two API
   routes, which forward it to the public Cadastre services. References are not logged
   or linked to any person.
-- The optional **official environment** check sends municipality names and a date range
-  to Linde's BOE proxy. It never sends owner names, tax IDs, cadastral references,
-  coordinates, or parcel geometry. Results stay in memory for the current session.
+- The optional **territorial environment** sends municipality names, source and date
+  windows to fixed BOE, BOCYL and BOP León adapters. Publications, downloaded coverage
+  and preferences are cached only in IndexedDB. Owner names, tax IDs and cadastral
+  references are never included.
+- An optional SiuCyL check sends up to five coordinates sampled from the parcel boundary
+  to a fixed IDECyL WMS proxy. The proxy is ephemeral and receives neither the cadastral
+  reference nor owner information.
 - The repository contains no real export. Tests generate a synthetic workbook using the
   placeholder Spanish tax ID `00000000T`.
 
@@ -48,18 +52,32 @@ Both API routes validate the cadastral reference against a regular expression be
 building the upstream request, so the deployment cannot be used as a generic proxy, and
 they apply a per-IP request limit.
 
-## Official environment (opt-in)
+## Territorial environment (opt-in)
 
-From the map, users can explicitly check the latest 30 days of the official Spanish
-gazette (BOE) for publications that mention their property municipalities and terms
-related to expropriation, planning, public occupation, disposal, or boundaries. Matches
-link back to the official publication. Selected regions also expose a direct link to
-their official planning viewer.
+The environment drawer searches 30, 90 or 365 days (or a custom range up to one year)
+progressively in proxy-safe windows. It currently covers BOE, BOCYL and BOP León.
+Searches can be cancelled and filtered locally by text, source, municipality, category
+and evidence level. After download, the browser re-scores each notice against local
+property signals (polygon, parcel, place name, street) and direct-affect language
+(expropriation, occupation, etc.). General municipal planning notices are hidden by
+default and can be re-enabled with “Include general municipal notices”. BOP León
+automation covers issues from 17 February 2025; older issues remain available through
+its official archive. A municipal text match is shown as such and is never labelled as
+a parcel-level legal effect.
 
-This is an informational signal, not legal advice or a market valuation. A municipality
-match does not prove that a specific parcel is legally affected. Spain has no single
-national planning WFS, so the MVP uses BOE publications and a small curated list of
-regional official viewers.
+For Castilla y León, the map can overlay the official SiuCyL/IDECyL WMS layers for soil
+classification, categories and sectors. The detail panel samples the parcel centre or
+boundary with WMS `GetFeatureInfo`. Results are approximate and informational; the
+municipality and published planning documents remain the authoritative sources.
+
+### Public sources and reuse
+
+- [BOE Open Data](https://www.boe.es/datosabiertos/)
+- [BOCYL open data](https://datosabiertos.jcyl.es/)
+- [BOP León](https://bop.dipuleon.es/)
+- [IDECyL urban-planning WMS](https://idecyl.jcyl.es/geoserver/urbanismo/wms)
+
+Each upstream source retains its own attribution, update cycle and reuse terms.
 
 ## Development
 
@@ -105,10 +123,14 @@ app/
   [locale]/map/page.tsx       localized application
   api/catastro/coords/        coordinate proxy
   api/catastro/parcel/        parcel geometry proxy
+  api/official/search/        fixed-host gazette adapters
+  api/planning/cyl/query/     fixed-layer IDECyL GetFeatureInfo proxy
 components/                   map, detail panel, importer, filters
 i18n/                         locale routing, request config and navigation
 messages/                     Spanish and English message catalogs
 lib/catastro/                 spreadsheet and GML parsing, coordinate conversion
+lib/official/                 gazette adapters, matching and local search client
+lib/planning/                 provider registry and feature normalization
 lib/pdf/                      the exported PDF report
 lib/store.ts                  IndexedDB persistence
 scripts/preview-report.tsx    renders the PDF report with synthetic data

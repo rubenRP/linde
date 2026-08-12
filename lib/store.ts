@@ -3,9 +3,18 @@
 import { get, set } from "idb-keyval";
 
 import { extractAdministrativeArea } from "./catastro/location.ts";
-import type { AppData, Owner, ParsedExport, Property } from "./types.ts";
+import type {
+  AppData,
+  OfficialCache,
+  OfficialSourceId,
+  Owner,
+  ParsedExport,
+  Property,
+} from "./types.ts";
 
 const STORAGE_KEY = "catastro-properties-v1";
+const OFFICIAL_CACHE_KEY = "official-environment-v1";
+const OFFICIAL_PREFERENCES_KEY = "official-environment-preferences-v1";
 
 export const EMPTY_DATA: AppData = {
   owners: [],
@@ -150,5 +159,46 @@ export function renameOwner(
 }
 
 export async function clearAppData(): Promise<void> {
-  await set(STORAGE_KEY, EMPTY_DATA);
+  await Promise.all([
+    set(STORAGE_KEY, EMPTY_DATA),
+    set(OFFICIAL_CACHE_KEY, { events: [], windows: [] }),
+  ]);
+}
+
+export const EMPTY_OFFICIAL_CACHE: OfficialCache = {
+  events: [],
+  windows: [],
+};
+
+export type OfficialPreferences = {
+  rangeDays: 30 | 90 | 365;
+  sources: OfficialSourceId[];
+  includeGeneralMunicipal: boolean;
+};
+
+export async function loadOfficialCache(): Promise<OfficialCache> {
+  const stored = await get<OfficialCache>(OFFICIAL_CACHE_KEY);
+  if (!stored || !Array.isArray(stored.events) || !Array.isArray(stored.windows)) {
+    return EMPTY_OFFICIAL_CACHE;
+  }
+  return stored;
+}
+
+export async function saveOfficialCache(cache: OfficialCache): Promise<void> {
+  await set(OFFICIAL_CACHE_KEY, cache);
+}
+
+export async function loadOfficialPreferences(): Promise<OfficialPreferences> {
+  const stored = await get<OfficialPreferences>(OFFICIAL_PREFERENCES_KEY);
+  return {
+    rangeDays: stored?.rangeDays ?? 90,
+    sources: stored?.sources ?? ["boe", "bocyl", "bop-leon"],
+    includeGeneralMunicipal: stored?.includeGeneralMunicipal ?? false,
+  };
+}
+
+export async function saveOfficialPreferences(
+  preferences: OfficialPreferences,
+): Promise<void> {
+  await set(OFFICIAL_PREFERENCES_KEY, preferences);
 }

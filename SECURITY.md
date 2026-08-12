@@ -6,10 +6,14 @@ Linde stores no portfolio data on the server. Cadastre spreadsheets are processe
 the browser and properties are persisted to IndexedDB on the user's own machine. Two
 read-only routes forward cadastral references to the public Spanish Cadastre services.
 
-The optional official-environment route is opt-in. It receives municipality names and
-a date range, then filters public BOE summaries. It does not receive owner names, tax
-IDs, cadastral references, coordinates, or parcel geometry. BOE summaries may be cached
-briefly in instance memory; requests and matches are not persisted.
+The optional territorial environment is opt-in. `/api/official/search` receives a
+gazette identifier, municipality names and a date window of at most 31 days. It does not
+receive owner names, tax IDs, cadastral references, coordinates or parcel geometry.
+Results and coverage are persisted only in the browser's IndexedDB.
+
+`/api/planning/cyl/query` receives up to five WGS84 coordinates sampled from a parcel,
+plus identifiers from a fixed layer allowlist. It receives no cadastral reference or
+owner information and does not persist requests.
 
 ## Reporting a vulnerability
 
@@ -27,6 +31,12 @@ tab. Please do not include real cadastral data or Spanish tax IDs in the report.
   instance memory, so on serverless platforms it throttles bursts rather than enforcing
   a global quota. Add your provider's protections as well (Vercel Firewall, for
   example).
-- `/api/boe/entorno` validates municipality and date limits, applies the same burst
-  rate limit, and contacts only the fixed BOE Open Data endpoint. Keep those limits in
-  place to prevent bulk harvesting through a public deployment.
+- `/api/official/search` validates source, municipalities and 31-day windows, limits
+  response size and pages, uses upstream timeouts and contacts only the fixed official
+  hosts for BOE, BOCYL and BOP León.
+- `/api/planning/cyl/query` accepts only registered SiuCyL layers and contacts only the
+  fixed IDECyL WMS URL. These fixed destinations are SSRF controls; do not replace them
+  with user URLs.
+- Rate limits and upstream caches are instance-local. Public deployments should retain
+  platform-level abuse protection and should not add request logging containing
+  municipalities or coordinates.

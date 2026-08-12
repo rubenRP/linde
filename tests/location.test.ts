@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   extractAdministrativeArea,
+  extractLocalPropertySignals,
   normalizePlaceName,
 } from "../lib/catastro/location.ts";
 
@@ -43,4 +44,26 @@ test("handles Catastro postcode-province and rural place formats", () => {
 
 test("normalizes accents and punctuation for official matching", () => {
   assert.equal(normalizePlaceName("  San Martín (León) "), "san martin leon");
+});
+
+test("extracts rural polygon, parcel and place tokens", () => {
+  assert.deepEqual(
+    extractLocalPropertySignals(
+      "Polígono 31 Parcela 424 FERRADALES. TORRE DEL BIERZO (LEÓN)",
+    ),
+    {
+      poligono: "31",
+      parcela: "424",
+      paraje: "Ferradales",
+    },
+  );
+});
+
+test("extracts urban street tokens from Catastro labels", () => {
+  assert.deepEqual(
+    extractLocalPropertySignals(
+      "CL HUERTA NUEVA-SA 1 TORRE DEL BIERZO 24317-LEÓN",
+    ),
+    { via: "Huerta Nueva" },
+  );
 });

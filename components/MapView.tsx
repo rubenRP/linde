@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { Layers3 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   CircleMarker,
@@ -15,6 +16,14 @@ import {
 import { latLngBounds } from "leaflet";
 
 import type { Owner, ParcelGeometry, Property } from "@/lib/types";
+import { getPlanningProviders } from "@/lib/planning/links";
+
+const CYL_WMS = "https://idecyl.jcyl.es/geoserver/urbanismo/wms";
+const PLANNING_LAYERS = [
+  { id: "plau_cyl_clasificacion", label: "Clasificación", color: "#b55c44" },
+  { id: "plau_cyl_categorias_desagrupa", label: "Categorías", color: "#d9a441" },
+  { id: "plau_cyl_sectores", label: "Sectores", color: "#477f78" },
+] as const;
 
 type MapViewProps = {
   properties: Property[];
@@ -93,6 +102,7 @@ export default function MapView({
 }: MapViewProps) {
   const t = useTranslations("map");
   const common = useTranslations("common");
+  const [planningLayers, setPlanningLayers] = useState<string[]>([]);
   const ownersById = new Map(owners.map((owner) => [owner.id, owner]));
   const propertiesByParcel = new Map<string, Property>();
   for (const property of properties) {
@@ -107,14 +117,20 @@ export default function MapView({
   const selectedParcel = selectedProperty
     ? parcelGeometries[selectedProperty.referenciaCatastral.slice(0, 14)]
     : undefined;
+  const planningAvailable = properties.some((property) =>
+    getPlanningProviders(property.provincia).some(
+      (provider) => provider.id === "castilla-y-leon",
+    ),
+  );
 
   return (
-    <MapContainer
-      center={[42.575, -6.36]}
-      className="map"
-      zoom={12}
-      zoomControl
-    >
+    <div className="map-wrapper">
+      <MapContainer
+        center={[42.575, -6.36]}
+        className="map"
+        zoom={12}
+        zoomControl
+      >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -128,6 +144,17 @@ export default function MapView({
         url="https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx"
         version="1.3.0"
       />
+      {planningLayers.length > 0 && (
+        <WMSTileLayer
+          attribution="Planeamiento © Junta de Castilla y León"
+          format="image/png"
+          layers={planningLayers.join(",")}
+          opacity={0.48}
+          transparent
+          url={CYL_WMS}
+          version="1.1.1"
+        />
+      )}
       <MapViewport properties={properties} />
       <SelectedParcelViewport parcel={selectedParcel} />
       <DeselectOnMap onDeselect={() => onSelect(null)} />
@@ -191,6 +218,33 @@ export default function MapView({
           </CircleMarker>
         );
       })}
-    </MapContainer>
+      </MapContainer>
+      {planningAvailable && (
+        <div className="planning-layer-control">
+          <strong>
+            <Layers3 aria-hidden size={14} />
+            {t("planningLayers")}
+          </strong>
+          {PLANNING_LAYERS.map((layer) => (
+            <label key={layer.id}>
+              <input
+                checked={planningLayers.includes(layer.id)}
+                onChange={(event) =>
+                  setPlanningLayers((current) =>
+                    event.target.checked
+                      ? [...current, layer.id]
+                      : current.filter((id) => id !== layer.id),
+                  )
+                }
+                type="checkbox"
+              />
+              <i style={{ background: layer.color }} />
+              {layer.label}
+            </label>
+          ))}
+          <small>{t("planningInformational")}</small>
+        </div>
+      )}
+    </div>
   );
 }
